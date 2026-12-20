@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Christmas House — Eleven O'Clock</title>
+
+<style>
+  :root{
+    --night:#0a0809;
+    --paper:#fff9eb;
+    --ink:#292b27;
+    --gold:#e8c77e;
+    --gold-line:#d6b76e;
+    --gold-deep:#e5ad45;
+    --green:#466149;
+    --cream:#f6ecd8;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box}
+  [hidden]{display:none!important}
+
+  html,body{
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:#03060c;
+    font-family:Georgia,"Times New Roman",serif;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  button{font:inherit;color:inherit;cursor:pointer}
+  button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+
+  /* Fixed canvas — same 1200 x 675 as the rest of the quest */
+  #stage{
+    position:relative;
+    width:1200px;
+    height:675px;
+    overflow:hidden;
+    background:#03060c;
+  }
+
+  /* ============== WINTER BACKGROUND ============== */
+
+  .bg{
+    position:absolute;
+    inset:0;
+    z-index:0;
+    overflow:hidden;
+    pointer-events:none;
+    background:
+      radial-gradient(120% 78% at 50% 116%,rgba(232,158,72,.34) 0%,rgba(232,158,72,0) 60%),
+      radial-gradient(86% 64% at 50% 2%,#17334f 0%,#0b1d34 32%,#071223 60%,#040a14 100%);
+  }
+
+  .bg-glow span{
+    position:absolute;
+    border-radius:50%;
+    filter:blur(42px);
+    background:radial-gradient(circle,rgba(255,199,116,.52) 0%,rgba(255,199,116,0) 70%);
+    animation:breathe 9s ease-in-out infinite;
+  }
+
+  .bg-trees{
+    position:absolute;
+    left:0;
+    right:0;
+    bottom:0;
+    height:250px;
+  }
+
+  .bg-trees i{
+    position:absolute;
+    bottom:0;
+    display:block;
+    background:linear-gradient(180deg,#0d2731 0%,#061019 62%,#03080e 100%);
+    clip-path:polygon(50% 0%,100% 100%,0% 100%);
+    filter:blur(.8px);
+  }
+
+  .bg-stars i{
+    position:absolute;
+    width:2px;
+    left:0;
+    top:0;
+    border-radius:50%;
+    background:#dfe9ff;
+    animation:twinkle 4s ease-in-out infinite;
+  }
+
+  .flake{
+    position:absolute;
+    top:-12px;
+    border-radius:50%;
+    background:#fff;
+    animation:fall linear infinite;
+  }
+
+  .bg-vignette{
+    position:absolute;
+    inset:0;
+    background:radial-gradient(72% 62% at 50% 48%,rgba(0,0,0,0) 38%,rgba(0,0,0,.5) 76%,rgba(0,0,0,.86) 100%);
+  }
+
+  @keyframes breathe{
+    0%,100%{opacity:.45;transform:scale(1)}
+    50%{opacity:.85;transform:scale(1.08)}
+  }
+
+  @keyframes twinkle{
+    0%,100%{opacity:.25}
+    50%{opacity:.9}
+  }
+
+  @keyframes fall{
+    from{transform:translate3d(0,-20px,0)}
+    to{transform:translate3d(var(--drift,0px),720px,0)}
+  }
+
+  /* ============== SCREENS ============== */
+
+  .screen{position:absolute;inset:0;z-index:1;display:flex}
+
+  /* ============== 1. NARRATION ============== */
+
+  #intro{
+    align-items:center;
+    padding:0 96px;
+  }
+
+  .intro-inner{width:100%;max-width:920px}
+
+  .kicker{
+    margin-bottom:16px;
+    color:var(--gold);
+    font-family:Arial,Helvetica,sans-serif;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.19em;
+    text-transform:uppercase;
+    text-shadow:0 2px 10px rgba(0,0,0,.7);
+  }
+  .kicker .mark{margin-right:9px;color:#f2ce7a}
+
+  .line{
+    margin-bottom:8px;
+    color:var(--cream);
+    font-size:27px;
+    line-height:1.48;
+    text-shadow:0 2px 18px rgba(0,0,0,.8);
+  }
+
+  .line--gold{color:var(--gold);font-style:italic}
+
+  .word{
+    display:inline-block;
+    opacity:0;
+    transform:translateY(6px);
+    transition:opacity .32s ease,transform .32s ease;
+  }
+  .word.is-on{opacity:1;transform:none}
+
+  /* Same look as the ENTER THE STORY button on the cover */
+  .start-btn{
+    margin-top:28px;
+    padding:14px 30px;
+    border:1px solid #f9dc91;
+    border-radius:2px;
+    background:linear-gradient(180deg,#f6d176 0%,#e5ad45 100%);
+    color:#17243a;
+    font-family:Arial,Helvetica,sans-serif;
+    font-size:12px;
+    font-weight:800;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    box-shadow:0 5px 0 #9d6922,0 12px 24px rgba(0,0,0,.34);
+    transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+    animation:fade .5s ease both;
+  }
+  .start-btn:hover{filter:brightness(1.06);transform:translateY(-2px)}
+  .start-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #9d6922}
+
+  .skip{
+    position:absolute;
+    right:24px;
+    bottom:22px;
+    padding:10px 18px;
+    border:1px solid rgba(232,199,126,.45);
+    border-radius:999px;
+    background:rgba(16,12,9,.55);
+    color:var(--cream);
+    font-family:Arial,Helvetica,sans-serif;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    transition:background .2s ease,border-color .2s ease;
+  }
+  .skip:hover{background:rgba(60,44,24,.9);border-color:var(--gold)}
+
+  /* ============== 2. FILM ============== */
+
+  #scene{
+    background:#000;
+    animation:fade .7s ease both;
+  }
+
+  #film{
+    display:block;
+    width:100%;
+    height:100%;
+    object-fit:contain;
+    background:#000;
+  }
+
+  .bar{
+    position:absolute;
+    top:18px;
+    right:20px;
+    display:flex;
+    gap:9px;
+  }
+
+  .chip{
+    padding:9px 16px;
+    border:1px solid rgba(232,199,126,.5);
+    border-radius:999px;
+    background:rgba(16,12,9,.72);
+    color:var(--cream);
+    font-family:Arial,Helvetica,sans-serif;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    transition:background .2s ease,transform .2s ease;
+  }
+  .chip:hover{background:rgba(60,44,24,.92);transform:translateY(-1px)}
+
+  .status{
+    position:absolute;
+    bottom:24px;
+    left:50%;
+    transform:translateX(-50%);
+    max-width:80%;
+    padding:10px 20px;
+    border-radius:999px;
+    background:rgba(16,12,9,.86);
+    color:var(--cream);
+    font-family:Arial,Helvetica,sans-serif;
+    font-size:12px;
+    letter-spacing:.05em;
+    text-align:center;
+  }
+
+  /* ============== 3. DISCUSSION ============== */
+
+  #talk{
+    flex-direction:column;
+    padding:26px 44px 20px;
+    animation:fade .55s ease both;
+  }
+
+  .talk-head{
+    flex-shrink:0;
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:20px;
+    padding-bottom:12px;
+    border-bottom:1px solid rgba(214,183,110,.24);
+  }
+
+  .talk-title{
+    color:#fff8ed;
+    font-size:25px;
+    font-weight:400;
+    line-height:1.2;
+    text-shadow:0 2px 16px rgba(0,0,0,.75);
+  }
+
+  .talk-meta{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    flex-shrink:0;
+  }
+
+  .counter{
+    color:rgba(246,236,216,.62);
+    font-family:Arial,Helvetica,sans-serif;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    white-space:nowrap;
+  }
+  .counter.is-full{color:var(--gold)}
+
+  .grid{
+    flex:1;
+    min-height:0;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    grid-template-rows:1fr 1fr;
+    gap:16px;
+    padding:18px 0;
+  }
+
+  .card{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+    overflow:auto;
+    padding:18px 22px 20px;
+    border:1px solid var(--gold-line);
+    border-radius:8px;
+    background:rgba(255,249,235,.97);
+    box-shadow:0 12px 32px rgba(6,3,10,.45),inset 0 0 22px rgba(216,185,111,.08);
+    scrollbar-width:thin;
+  }
+
+  .card-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:10px;
+    padding-bottom:8px;
+    border-bottom:1px solid rgba(70,97,73,.25);
+  }
+
+  .num{
+    color:var(--green);
+    font-family:Arial,Helvetica,sans-serif;
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+  }
+
+  .light{
+    display:grid;
+    place-items:center;
+    width:30px;
+    height:30px;
+    flex-shrink:0;
+    border:1px solid rgba(70,97,73,.32);
+    border-radius:999px;
+    background:transparent;
+    color:rgba(70,97,73,.34);
+    font-size:14px;
+    line-height:1;
+    transition:color .2s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease;
+  }
+  .light:hover{border-color:var(--gold-deep);color:#c9963a}
+  .light[aria-pressed="true"]{
+    border-color:var(--gold-deep);
+    background:rgba(229,173,69,.15);
+    color:#d59a2c;
+    box-shadow:0 0 16px rgba(229,173,69,.55);
+  }
+
+  .q{
+    color:var(--ink);
+    font-size:18px;
+    line-height:1.46;
+    margin-bottom:12px;
+  }
+  .q strong{
+    font-weight:400;
+    color:#1b2a1d;
+    box-shadow:inset 0 -2px 0 rgba(229,173,69,.55);
+  }
+
+  .hint-toggle{
+    align-self:flex-start;
+    margin-top:auto;
+    padding:6px 11px;
+    border:1px dashed rgba(70,97,73,.4);
+    border-radius:6px;
+    background:transparent;
+    color:var(--green);
+    font-family:Arial,Helvetica,sans-serif;
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    transition:background .2s ease,border-color .2s ease;
+  }
+  .hint-toggle:hover{background:rgba(70,97,73,.08);border-color:var(--green)}
+
+  .hint{
+    margin-top:10px;
+    padding:10px 13px;
+    border-left:3px solid var(--gold-deep);
+    border-radius:0 6px 6px 0;
+    background:rgba(229,173,69,.12);
+    color:#3a4a3b;
+    font-size:14px;
+    font-style:italic;
+    line-height:1.5;
+  }
+
+  .talk-foot{
+    flex-shrink:0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:18px;
+    padding-top:12px;
+    border-top:1px solid rgba(214,183,110,.24);
+  }
+
+  .foot-note{
+    color:rgba(246,236,216,.62);
+    font-family:Arial,Helvetica,sans-serif;
+    font-size:11px;
+    letter-spacing:.08em;
+    text-shadow:0 1px 8px rgba(0,0,0,.8);
+  }
+  .foot-note.is-done{color:var(--gold)}
+
+  .go{
+    padding:12px 26px;
+    border:1px solid #f9dc91;
+    border-radius:2px;
+    background:linear-gradient(180deg,#f6d176 0%,#e5ad45 100%);
+    color:#17243a;
+    font-family:Arial,Helvetica,sans-serif;
+    font-size:12px;
+    font-weight:800;
+    letter-spacing:.13em;
+    text-transform:uppercase;
+    box-shadow:0 5px 0 #9d6922,0 12px 24px rgba(0,0,0,.34);
+    transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+  }
+  .go:hover{filter:brightness(1.06);transform:translateY(-2px)}
+  .go:active{transform:translateY(3px);box-shadow:0 1px 0 #9d6922}
+
+  @keyframes fade{
+    from{opacity:0}
+    to{opacity:1}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{
+      animation:none!important;
+      transition:none!important;
+    }
+    .word{opacity:1!important;transform:none!important}
+  }
+</style>
+</head>
+
+<body>
+<main id="stage">
+
+  <!-- ============ WINTER BACKGROUND ============ -->
+
+  <div class="bg" aria-hidden="true">
+    <div class="bg-glow" id="bg-glow"></div>
+    <div class="bg-stars" id="bg-stars"></div>
+    <div class="bg-trees" id="bg-trees"></div>
+    <div class="bg-snow" id="bg-snow"></div>
+    <div class="bg-vignette"></div>
+  </div>
+
+  <!-- ============ 1. NARRATION ============ -->
+
+  <section class="screen" id="intro" aria-label="The story so far">
+    <div class="intro-inner">
+      <p class="kicker"><span class="mark">✦</span>The story</p>
+
+      <p class="line" data-line>
+        Three hours and fifteen minutes later.
+      </p>
+
+      <p class="line" data-line>
+        The clock in the hall says eleven o'clock.
+      </p>
+
+      <p class="line line--gold" data-line>
+        Not midnight yet.
+      </p>
+
+      <button class="start-btn" id="btn-start" type="button" hidden>
+        ▶ Play the scene
+      </button>
+    </div>
+
+    <button class="skip" id="skip-intro" type="button">
+      Skip →
+    </button>
+  </section>
+
+  <!-- ============ 2. FILM ============ -->
+
+  <section class="screen" id="scene" aria-label="The film" hidden>
+    <video id="film" playsinline preload="auto" muted>
+      <source
+        src="https://alexandrages-esl.github.io/Pictures/scene-1.mp4"
+        type="video/mp4"
+      >
+      <source
+        src="https://cdn.jsdelivr.net/gh/AlexandraGes-ESL/Pictures@main/scene-1.mp4"
+        type="video/mp4"
+      >
+      Your browser cannot play this video.
+    </video>
+
+    <div class="bar">
+      <button class="chip" id="btn-play" type="button">▶ Play</button>
+      <button class="chip" id="btn-sound" type="button" aria-pressed="false">
+        Sound off
+      </button>
+      <button class="chip" id="btn-skip-scene" type="button">
+        Skip to questions →
+      </button>
+    </div>
+
+    <p class="status" id="status" role="status" hidden></p>
+  </section>
+
+  <!-- ============ 3. DISCUSSION ============ -->
+
+  <section class="screen" id="talk" aria-label="Talk about it" hidden>
+
+    <div class="talk-head">
+      <div>
+        <p class="kicker"><span class="mark">✦</span>After the scene</p>
+        <h1 class="talk-title">The box is still open.</h1>
+      </div>
+
+      <div class="talk-meta">
+        <p class="counter" id="counter" role="status">Christmas lights 0 / 4</p>
+        <button class="chip" id="btn-rewatch" type="button">↻ Watch again</button>
+      </div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+
+    <div class="talk-foot">
+      <p class="foot-note" id="foot-note">
+        Tap the light when you have talked about a question.
+      </p>
+      <button class="go" id="btn-go" type="button">Go on →</button>
+    </div>
+
+  </section>
+
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ---------- EDIT ONLY THIS ---------- */
+
+  const CONFIG = {
+    // true  = after the narration the film starts by itself
+    // false = a «▶ Play the scene» button appears and waits for a click
+    autoStartAfterNarration: true,
+
+    typeSpeed: 150,            // ms per word
+    lineGap: 420,              // pause between lines
+    holdAfterLines: 1200,      // pause before the film starts
+    holdAfterFilm: 1000,       // pause on the last frame before the questions
+    ambienceVolume: 0.5        // volume when the teacher turns sound on
+  };
+
+  const QUESTIONS = [
+    {
+      text: "<strong>What has just happened?</strong>",
+      hint: "First, … · Then … · After that … · Suddenly … · In the end …"
+    },
+    {
+      text: "<strong>Why do you think Cyril went down?</strong>",
+      hint: "He must have… · He probably wanted to… · He can't have waited because… · Maybe he…"
+    },
+    {
+      text: "<strong>Would you have opened the present?</strong> Why — or why not?",
+      hint: "I would have… · I would never have… · If I were Cyril, I'd have…"
+    },
+    {
+      text: "The box is still open and the forest is on the other side. <strong>Who should go in after him?</strong> Would you go too?",
+      hint: "I think the Doctor should go, because… · If we go in, we'll need… · It's too dangerous to…"
+    }
+  ];
+
+  /* ---------- END OF EDITABLE PART ---------- */
+
+  const $ = id => document.getElementById(id);
+
+  const intro     = $("intro");
+  const scene     = $("scene");
+  const talk      = $("talk");
+  const film      = $("film");
+  const statusEl  = $("status");
+  const startBtn  = $("btn-start");
+  const playBtn   = $("btn-play");
+  const soundBtn  = $("btn-sound");
+  const counterEl = $("counter");
+  const grid      = $("grid");
+  const goBtn     = $("btn-go");
+  const footNote  = $("foot-note");
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  let aborted = false;
+  let view = "intro";
+  let lights = 0;
+
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+  /* ---------- WINTER BACKGROUND ---------- */
+
+  function rand(min, max) {
+    return min + Math.random() * (max - min);
+  }
+
+  function buildBackground() {
+    const W = 1200;
+    const H = 675;
+
+    /* warm bokeh */
+    const glow = $("bg-glow");
+    [
+      { x: 12, y: 62, s: 300, d: 0 },
+      { x: 78, y: 30, s: 260, d: 3.2 },
+      { x: 50, y: 96, s: 420, d: 1.6 }
+    ].forEach(o => {
+      const el = document.createElement("span");
+      el.style.left = o.x + "%";
+      el.style.top = o.y + "%";
+      el.style.width = o.s + "px";
+      el.style.height = o.s + "px";
+      el.style.marginLeft = (-o.s / 2) + "px";
+      el.style.marginTop = (-o.s / 2) + "px";
+      el.style.animationDelay = o.d + "s";
+      glow.appendChild(el);
+    });
+
+    /* stars */
+    const stars = $("bg-stars");
+    for (let i = 0; i < 70; i++) {
+      const s = document.createElement("i");
+      s.style.left = rand(0, W) + "px";
+      s.style.top = rand(0, H * 0.55) + "px";
+      s.style.width = rand(1, 2.4) + "px";
+      s.style.height = s.style.width;
+      s.style.opacity = rand(.25, .8);
+      s.style.animationDelay = rand(0, 4) + "s";
+      s.style.animationDuration = rand(3, 7) + "s";
+      stars.appendChild(s);
+    }
+
+    /* pine tree line */
+    const trees = $("bg-trees");
+    const COUNT = 36;
+    for (let i = 0; i < COUNT; i++) {
+      const t = document.createElement("i");
+      const wave = Math.abs(Math.sin(i * 0.55));
+      const h = 86 + wave * 110 + rand(-14, 26);
+      const w = 42 + rand(0, 34);
+      t.style.left = (i * (W / COUNT) - w / 2) + "px";
+      t.style.width = w + "px";
+      t.style.height = h + "px";
+      t.style.opacity = String(rand(.55, .95));
+      trees.appendChild(t);
+    }
+
+    if (reduceMotion.matches) return;
+
+    /* snow */
+    const snow = $("bg-snow");
+    for (let i = 0; i < 46; i++) {
+      const f = document.createElement("span");
+      const size = rand(1.4, 4.2);
+      f.className = "flake";
+      f.style.left = rand(0, W) + "px";
+      f.style.width = size + "px";
+      f.style.height = size + "px";
+      f.style.opacity = rand(.25, .85);
+      f.style.filter = size > 3 ? "blur(.6px)" : "none";
+      f.style.animationDuration = rand(9, 20) + "s";
+      f.style.animationDelay = (-rand(0, 18)) + "s";
+      f.style.setProperty("--drift", rand(-70, 70) + "px");
+      snow.appendChild(f);
+    }
+  }
+
+  /* ---------- 1. NARRATION ---------- */
+
+  async function runNarration() {
+    const lines = Array.from(intro.querySelectorAll("[data-line]"));
+
+    const groups = lines.map(line => {
+      const text = line.textContent.trim();
+      const parts = text.split(/\s+/);
+
+      line.textContent = "";
+
+      return parts.map((word, index) => {
+        const span = document.createElement("span");
+        span.className = "word";
+        span.textContent = word;
+
+        line.appendChild(span);
+
+        if (index < parts.length - 1) {
+          line.appendChild(document.createTextNode(" "));
+        }
+
+        return span;
+      });
+    });
+
+    if (reduceMotion.matches) {
+      groups.forEach(spans => spans.forEach(s => s.classList.add("is-on")));
+      return;
+    }
+
+    await wait(800);
+
+    for (const spans of groups) {
+      for (const span of spans) {
+        if (aborted) return;
+        span.classList.add("is-on");
+        await wait(CONFIG.typeSpeed);
+      }
+
+      if (aborted) return;
+      await wait(CONFIG.lineGap);
+    }
+  }
+
+  function enterScene() {
+    aborted = true;
+    view = "scene";
+
+    intro.hidden = true;
+    talk.hidden = true;
+    scene.hidden = false;
+
+    startFilm();
+  }
+
+  function goToTalk() {
+    view = "talk";
+
+    film.pause();
+    scene.hidden = true;
+    intro.hidden = true;
+    talk.hidden = false;
+  }
+
+  /* ---------- 2. FILM ---------- */
+
+  function setStatus(message) {
+    statusEl.textContent = message;
+    statusEl.hidden = message === "";
+  }
+
+  function updatePlay() {
+    const playing = !film.paused && !film.ended;
+    playBtn.textContent = playing ? "Pause" : "▶ Play";
+  }
+
+  function updateSound() {
+    soundBtn.textContent = film.muted ? "Sound off" : "Sound on";
+    soundBtn.setAttribute("aria-pressed", String(!film.muted));
+  }
+
+  async function startFilm() {
+    film.muted = true;
+    updateSound();
+
+    try {
+      film.currentTime = 0;
+    } catch (_) {}
+
+    try {
+      await film.play();
+      setStatus("");
+    } catch (_) {
+      setStatus(
+        film.error
+          ? "The film could not load."
+          : "Press play to start the scene."
+      );
+    }
+
+    updatePlay();
+  }
+
+  function togglePlay() {
+    if (view !== "scene") return;
+
+    if (film.paused || film.ended) {
+      if (film.ended) {
+        try { film.currentTime = 0; } catch (_) {}
+      }
+
+      film.play().catch(() => {
+        setStatus("Press play to start the scene.");
+      });
+    } else {
+      film.pause();
+    }
+
+    updatePlay();
+  }
+
+  film.addEventListener("play", updatePlay);
+  film.addEventListener("pause", updatePlay);
+  film.addEventListener("click", togglePlay);
+
+  film.addEventListener("waiting", () => {
+    if (view === "scene" && !film.paused) {
+      setStatus("Buffering…");
+    }
+  });
+
+  film.addEventListener("playing", () => {
+    setStatus("");
+    updatePlay();
+  });
+
+  film.addEventListener("error", () => {
+    if (view === "scene") {
+      setStatus("The film could not load. You can skip to the questions.");
+    }
+  });
+
+  film.addEventListener("ended", async () => {
+    if (view !== "scene") return;
+
+    setStatus("");
+    updatePlay();
+
+    await wait(CONFIG.holdAfterFilm);
+
+    if (view !== "scene") return;
+    goToTalk();
+  });
+
+  playBtn.addEventListener("click", togglePlay);
+
+  soundBtn.addEventListener("click", () => {
+    film.muted = !film.muted;
+
+    if (!film.muted) {
+      film.volume = CONFIG.ambienceVolume;
+    }
+
+    updateSound();
+  });
+
+  $("skip-intro").addEventListener("click", enterScene);
+  $("btn-skip-scene").addEventListener("click", goToTalk);
+  startBtn.addEventListener("click", enterScene);
+
+  $("btn-rewatch").addEventListener("click", () => {
+    view = "scene";
+    talk.hidden = true;
+    scene.hidden = false;
+    startFilm();
+  });
+
+  /* ---------- 3. DISCUSSION ---------- */
+
+  function buildCards() {
+    QUESTIONS.forEach((item, index) => {
+      const card = document.createElement("article");
+      card.className = "card";
+
+      card.innerHTML =
+        '<div class="card-top">' +
+          '<span class="num">' + String(index + 1).padStart(2, "0") + "</span>" +
+          '<button class="light" type="button" aria-pressed="false" ' +
+            'aria-label="Mark question ' + (index + 1) + " as discussed\">✦</button>" +
+        "</div>" +
+        '<p class="q">' + item.text + "</p>" +
+        '<button class="hint-toggle" type="button" aria-expanded="false">' +
+          "Sonic screwdriver" +
+        "</button>" +
+        '<p class="hint" hidden>' + item.hint + "</p>";
+
+      grid.appendChild(card);
+    });
+  }
+
+  function updateCounter() {
+    counterEl.textContent = "Christmas lights " + lights + " / " + QUESTIONS.length;
+
+    if (lights === QUESTIONS.length) {
+      counterEl.classList.add("is-full");
+      footNote.classList.add("is-done");
+      footNote.textContent = "Every light is on. The Doctor is waiting by the clock.";
+    } else {
+      counterEl.classList.remove("is-full");
+      footNote.classList.remove("is-done");
+      footNote.textContent = "Tap the light when you have talked about a question.";
+    }
+  }
+
+  grid.addEventListener("click", event => {
+    const light = event.target.closest(".light");
+
+    if (light) {
+      const on = light.getAttribute("aria-pressed") === "true";
+
+      light.setAttribute("aria-pressed", String(!on));
+      lights += on ? -1 : 1;
+
+      updateCounter();
+      return;
+    }
+
+    const toggle = event.target.closest(".hint-toggle");
+
+    if (toggle) {
+      const hint = toggle.nextElementSibling;
+      const open = toggle.getAttribute("aria-expanded") === "true";
+
+      toggle.setAttribute("aria-expanded", String(!open));
+      hint.hidden = open;
+    }
+  });
+
+  goBtn.addEventListener("click", () => {
+    document.dispatchEvent(
+      new CustomEvent("tch:discussion-done", { bubbles: true })
+    );
+  });
+
+  /* ---------- HOUSEKEEPING ---------- */
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) film.pause();
+  });
+
+  window.addEventListener("pagehide", () => {
+    film.pause();
+  });
+
+  /* ---------- BOOT ---------- */
+
+  buildBackground();
+  buildCards();
+  updateCounter();
+  updateSound();
+  updatePlay();
+
+  (async () => {
+    await runNarration();
+
+    if (aborted) return;
+
+    if (CONFIG.autoStartAfterNarration) {
+      await wait(CONFIG.holdAfterLines);
+      if (aborted) return;
+      enterScene();
+    } else {
+      startBtn.hidden = false;
+      startBtn.focus({ preventScroll: true });
+    }
+  })();
+})();
+</script>
+</body>
+</html>
