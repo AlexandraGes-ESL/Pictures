@@ -152,11 +152,24 @@
   #stage .nb-head{position:absolute;left:46px;top:18px;margin:0;
     font-family:Arial,Helvetica,sans-serif;font-size:9px;font-weight:700;letter-spacing:.22em;
     text-transform:uppercase;color:rgba(90,64,30,.5)}
-  #stage .nb-lines{position:absolute;left:46px;right:36px;top:32.4px;height:566px;overflow:hidden}
-  #stage .nb-lines p{margin:0;font-family:"Caveat",cursive;font-size:20px;line-height:25.68px;
+  #stage .nb-lines{position:absolute;left:46px;right:36px;top:16px;height:574px;overflow:hidden;
+    background-image:linear-gradient(to bottom,rgba(118,140,166,.5) 0 1px,rgba(0,0,0,0) 1px);
+    background-size:100% 26px;background-repeat:repeat-y;background-position:0 22px}
+  #stage .nb-lines p{margin:0;font-family:"Caveat",cursive;font-size:20px;line-height:26px;
     color:#26313f;white-space:normal;clip-path:inset(0 100% 0 0);
     animation:ink .75s ease forwards;text-shadow:0 1px 0 rgba(255,255,255,.35)}
   @keyframes ink{to{clip-path:inset(0 0 0 0)}}
+
+  /* ---------- CONTINUE BUTTON ---------- */
+  #stage .next{position:absolute;left:44px;bottom:52px;z-index:45;
+    padding:12px 26px;border:1px solid #d9b96f;border-radius:999px;
+    background:rgba(10,20,32,.55);cursor:pointer;color:#e8c77e;
+    font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;
+    letter-spacing:.2em;text-transform:uppercase;
+    opacity:0;transform:translateY(8px);pointer-events:none;
+    transition:opacity .5s ease,transform .5s ease,background .25s}
+  #stage .next.is-on{opacity:1;transform:none;pointer-events:auto}
+  #stage .next:hover{background:rgba(217,185,111,.26)}
 
   /* ---------- REVEAL ---------- */
   #stage .reveal{position:absolute;inset:0;z-index:60;opacity:0;pointer-events:none;
@@ -221,6 +234,8 @@
         <div class="nb-lines" id="nbLines"></div>
       </div>
     </aside>
+
+    <button class="next" id="nextBtn" type="button">The tower →</button>
 
     <section class="card" id="card" aria-live="polite"></section>
 
@@ -503,7 +518,7 @@
   var state = { level: 'b2', stop: 0, item: 0, solved: 0 };
   var notes = [];
 
-  var world, card, nb, nbLines, dots, veil, reveal, lvlBox;
+  var world, card, nb, nbLines, dots, veil, reveal, lvlBox, nextBtn;
   var patchImg = null;
   var printSrc = {};
 
@@ -855,12 +870,17 @@
   function finish(){
     window.setTimeout(function(){
       showNotebook(function(){
-        nb.classList.remove('is-in');
-        nb.setAttribute('aria-hidden', 'true');
-        reveal.classList.add('is-on');
-        Sound.sfx('tower');
+        nextBtn.classList.add('is-on');
       });
     }, 500);
+  }
+
+  function goToTower(){
+    nextBtn.classList.remove('is-on');
+    nb.classList.remove('is-in');
+    nb.setAttribute('aria-hidden', 'true');
+    reveal.classList.add('is-on');
+    Sound.sfx('tower');
   }
 
   function lockLevel(){
@@ -903,6 +923,7 @@
     veil = $('#veil');
     reveal = $('#reveal');
     lvlBox = $('#lvl');
+    nextBtn = $('#nextBtn');
 
     fit();
     window.addEventListener('resize', fit);
@@ -928,6 +949,8 @@
         lvlBox.querySelectorAll('button').forEach(function(x){ x.classList.toggle('is-on', x === b); });
       });
     });
+
+    nextBtn.addEventListener('click', goToTower);
 
     $('#go').addEventListener('click', function(){
       document.dispatchEvent(new CustomEvent('tch:go-madge', { bubbles: true }));
