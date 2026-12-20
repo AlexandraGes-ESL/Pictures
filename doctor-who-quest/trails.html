@@ -1,1 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read the snow — The Christmas House</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+  html,body{height:100%;margin:0;background:#050a10;overflow:hidden}
+  #fit{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+
+  #stage{
+    position:relative;width:1200px;height:675px;flex:0 0 auto;overflow:hidden;
+    transform-origin:center center;background:#0a1522;
+    font-family:"Cormorant Garamond",Georgia,serif;
+    user-select:none;-webkit-user-select:none;
+  }
+
+  /* ---------- WORLD (camera) ---------- */
+  #stage .world{position:absolute;left:0;top:-60px;width:2880px;height:810px;
+    transition:transform 1.15s cubic-bezier(.62,.04,.24,1);will-change:transform}
+  #stage .world img.stripsnow{position:absolute;inset:0;width:2880px;height:810px;object-fit:cover;pointer-events:none}
+  #stage .vignette{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(120% 90% at 50% 40%, rgba(0,0,0,0) 40%, rgba(3,10,20,.55) 100%)}
+
+  /* ---------- STOP ---------- */
+  #stage .stop{position:absolute;width:1px;height:1px}
+  #stage .focus{position:absolute;left:0;top:0;width:300px;height:380px;
+    transform:translate(-50%,-50%);touch-action:none}
+  #stage .stop:not(.is-active) .focus{pointer-events:none}
+  #stage .print,#stage .ghost{position:absolute;left:50%;top:50%;height:330px;width:auto;
+    pointer-events:none;filter:brightness(.92) saturate(.9) drop-shadow(0 14px 24px rgba(2,10,20,.55));
+    transition:opacity .6s ease, filter .6s ease}
+  #stage .print{transform:translate(-50%,-50%);z-index:2}
+  #stage .ghost{z-index:1;opacity:.5}
+  #stage .g1{transform:translate(calc(-50% - 118px),calc(-50% - 46px)) scale(.50);opacity:.46}
+  #stage .g2{transform:translate(calc(-50% - 198px),calc(-50% - 84px)) scale(.36);opacity:.30}
+  #stage .g3{transform:translate(calc(-50% - 250px),calc(-50% - 112px)) scale(.26);opacity:.20}
+  #stage .stop.is-done .print,#stage .stop.is-done .ghost{filter:brightness(.72) saturate(.75)}
+
+  #stage canvas.melt{position:absolute;left:50%;top:50%;width:300px;height:380px;
+    transform:translate(-50%,-50%);z-index:3;pointer-events:none;
+    filter:brightness(.74) saturate(.85);transition:opacity .55s ease, filter .55s ease}
+  #stage canvas.melt.is-gone{opacity:0;filter:brightness(.74) saturate(.85) blur(3px)}
+
+  #stage .brush{position:absolute;left:0;top:0;width:92px;height:92px;margin:-46px 0 0 -46px;
+    border-radius:50%;border:1px solid rgba(226,244,255,.6);z-index:4;pointer-events:none;opacity:0;
+    box-shadow:inset 0 0 26px rgba(170,222,255,.28),0 0 26px rgba(140,200,255,.22);
+    transition:opacity .25s ease}
+  #stage .melt-label{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);
+    margin:0;z-index:5;pointer-events:none;white-space:nowrap;
+    font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;letter-spacing:.22em;
+    text-transform:uppercase;color:#e8c77e;text-shadow:0 2px 12px rgba(0,0,0,.9);
+    animation:labelPulse 2.6s ease-in-out infinite;transition:opacity .4s ease}
+  #stage .stop.is-done .melt-label{opacity:0}
+  @keyframes labelPulse{0%,100%{opacity:.5}50%{opacity:1}}
+
+  /* ---------- SNOWFALL ---------- */
+  #stage .snowfall{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:20}
+  #stage .flake{position:absolute;top:0;border-radius:50%;background:#fff;
+    animation:snowFall var(--dur,12s) linear infinite;animation-delay:var(--delay,0s)}
+  @keyframes snowFall{from{transform:translate3d(0,-24px,0)}to{transform:translate3d(0,700px,0)}}
+
+  /* ---------- HUD ---------- */
+  #stage .hud{position:absolute;left:34px;top:22px;z-index:30;pointer-events:none}
+  #stage .hud-title{margin:0;font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;
+    letter-spacing:.3em;text-transform:uppercase;color:#e8c77e;text-shadow:0 2px 10px rgba(0,0,0,.9)}
+  #stage .hud-sub{margin:4px 0 0;font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;
+    font-size:17px;color:rgba(226,240,255,.7)}
+  #stage .hud-row{display:flex;align-items:center;gap:14px;margin-top:12px;pointer-events:auto}
+  #stage .dots{display:flex;gap:7px}
+  #stage .dots i{display:block;width:7px;height:7px;border-radius:50%;background:rgba(226,240,255,.22);
+    transition:background .4s ease,transform .4s ease}
+  #stage .dots i.on{background:#e8c77e;transform:scale(1.25)}
+  #stage .dots i.done{background:rgba(232,199,126,.45)}
+  #stage .lvl{display:flex;border:1px solid rgba(232,199,126,.35);border-radius:999px;overflow:hidden}
+  #stage .lvl button{padding:4px 11px;border:0;background:transparent;color:rgba(226,240,255,.65);
+    font-family:Arial,Helvetica,sans-serif;font-size:9px;font-weight:700;letter-spacing:.12em;cursor:pointer}
+  #stage .lvl button.is-on{background:rgba(232,199,126,.9);color:#1a2230}
+  #stage .lvl button:disabled{cursor:default;opacity:.55}
+
+  /* ---------- CARD ---------- */
+  #stage .card{position:absolute;left:56px;top:132px;width:410px;z-index:40;padding:20px 24px 18px;
+    border-radius:12px;border:1px solid rgba(214,183,110,.9);
+    background:linear-gradient(160deg,rgba(255,251,238,.985),rgba(250,241,223,.965));
+    box-shadow:0 26px 54px rgba(2,10,20,.6),inset 0 0 30px rgba(216,185,111,.09);
+    opacity:0;transform:translateY(16px) scale(.985);pointer-events:none;
+    transition:opacity .45s ease,transform .45s cubic-bezier(.2,.7,.3,1)}
+  #stage .card.is-open{opacity:1;transform:none;pointer-events:auto}
+  #stage .card-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+  #stage .kicker{margin:0;font-family:Arial,Helvetica,sans-serif;font-size:9px;font-weight:700;
+    letter-spacing:.2em;text-transform:uppercase;color:#466149}
+  #stage .counter{margin:0;font-family:Arial,Helvetica,sans-serif;font-size:9px;font-weight:700;
+    letter-spacing:.14em;color:rgba(70,97,73,.55)}
+  #stage .stem,#stage .prompt{margin:0 0 4px;font-family:"Cormorant Garamond",Georgia,serif;
+    font-size:29px;line-height:1.28;color:#23262b}
+  #stage .prompt{font-size:25px}
+  #stage .cue{display:block;margin:2px 0 0;font-size:19px;font-style:italic;color:rgba(122,82,48,.8)}
+  #stage .gap{display:inline-block;min-width:132px;padding:0 8px;border-bottom:1.5px solid #b08a3e;
+    font-style:italic;color:#8a5a1e;text-align:center}
+  #stage .gap.is-filled{color:#2c6a3d;border-bottom-color:#3f8a52;font-style:italic}
+  #stage .chips{margin-top:16px}
+  #stage .chip{display:inline-block;margin:0 8px 9px 0;padding:9px 17px;border-radius:999px;
+    border:1px solid rgba(70,97,73,.3);background:rgba(255,255,255,.72);cursor:pointer;
+    font-family:"Cormorant Garamond",Georgia,serif;font-size:21px;line-height:1.1;color:#23262b;
+    transition:border-color .2s,background .2s,transform .2s}
+  #stage .chip:hover{border-color:#d9a94a;background:rgba(233,192,110,.2);transform:translateY(-1px)}
+  #stage .chip.is-wrong{border-color:#b45a55;background:rgba(180,90,85,.13);color:#8c3a36;animation:shake .38s}
+  #stage .chip.is-right{border-color:#3f8a52;background:rgba(63,138,82,.16);color:#2c6a3d;font-weight:600}
+  #stage .chips.is-sentences .chip{display:block;width:100%;margin:0 0 8px;text-align:left;padding:11px 15px;font-size:19px}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+
+  #stage .fb{margin:10px 0 0;padding:10px 14px;border-left:3px solid #d9b96f;
+    border-radius:0 6px 6px 0;background:rgba(217,185,111,.14);
+    font-family:Georgia,'Times New Roman',serif;font-size:14.5px;font-style:italic;line-height:1.5;
+    color:#3a4a3b;display:none}
+  #stage .fb.is-on{display:block;animation:fadeUp .35s ease}
+  #stage .fb.is-hint{border-left-color:#7c9ec4;background:rgba(124,158,196,.14);color:#33465c}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  #stage .card-foot{margin-top:12px;display:flex;justify-content:flex-end}
+  #stage .hint{padding:5px 12px;border:1px solid rgba(176,138,62,.45);border-radius:999px;
+    background:transparent;cursor:pointer;font-family:Arial,Helvetica,sans-serif;font-size:9px;
+    font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#8a6a33;
+    transition:background .2s,border-color .2s}
+  #stage .hint:hover{background:rgba(216,185,111,.18);border-color:#b08a3e}
+  #stage .hint:disabled{opacity:.35;cursor:default}
+
+  /* ---------- NOTEBOOK ---------- */
+  #stage .nb{position:absolute;right:26px;top:24px;width:296px;height:626px;z-index:35;
+    transform:rotate(1.4deg) translateX(340px);opacity:0;
+    transition:transform .95s cubic-bezier(.2,.75,.25,1),opacity .5s ease}
+  #stage .nb.is-in{transform:rotate(1.4deg) translateX(0);opacity:1}
+  #stage .nb-paper{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:6px;
+    box-shadow:0 26px 54px rgba(2,10,20,.55);pointer-events:none}
+  #stage .nb-inner{position:relative;height:100%;padding:30px 34px 26px;display:flex;flex-direction:column}
+  #stage .nb-head{margin:0 0 10px;font-family:Arial,Helvetica,sans-serif;font-size:9px;font-weight:700;
+    letter-spacing:.22em;text-transform:uppercase;color:rgba(90,64,30,.55)}
+  #stage .nb-lines{flex:1;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+  #stage .nb-lines p{margin:0 0 5px;font-family:"Caveat",cursive;font-size:21px;line-height:1.28;
+    color:#25303d;clip-path:inset(0 100% 0 0);animation:ink .95s ease forwards}
+  @keyframes ink{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+  #stage .nb-lines p.old{opacity:.55}
+
+  /* ---------- REVEAL ---------- */
+  #stage .reveal{position:absolute;inset:0;z-index:60;opacity:0;pointer-events:none;
+    transition:opacity 1.1s ease}
+  #stage .reveal.is-on{opacity:1;pointer-events:auto}
+  #stage .reveal img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+    transform:scale(1.06);transition:transform 9s linear}
+  #stage .reveal.is-on img{transform:scale(1)}
+  #stage .reveal-shade{position:absolute;inset:0;
+    background:linear-gradient(100deg,rgba(3,9,18,.92) 0%,rgba(3,9,18,.72) 42%,rgba(3,9,18,.15) 78%,rgba(3,9,18,.05) 100%)}
+  #stage .reveal-copy{position:absolute;left:70px;bottom:88px;width:520px}
+  #stage .reveal-copy .kicker{color:#e8c77e}
+  #stage .reveal-copy h2{margin:12px 0 10px;font-family:"Cormorant Garamond",Georgia,serif;
+    font-weight:500;font-size:40px;line-height:1.18;color:#f4f7fb;text-shadow:0 4px 24px rgba(0,0,0,.7)}
+  #stage .reveal-copy .sub{margin:0 0 26px;font-family:"Cormorant Garamond",Georgia,serif;
+    font-style:italic;font-size:22px;color:rgba(226,240,255,.78)}
+  #stage .go{padding:12px 26px;border:1px solid #d9b96f;border-radius:999px;background:rgba(217,185,111,.1);
+    cursor:pointer;color:#e8c77e;font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:700;
+    letter-spacing:.2em;text-transform:uppercase;transition:background .25s,transform .25s}
+  #stage .go:hover{background:rgba(217,185,111,.24);transform:translateY(-1px)}
+
+  /* ---------- VEIL ---------- */
+  #stage .veil{position:absolute;inset:0;z-index:90;background:#08111c;display:flex;
+    align-items:center;justify-content:center;transition:opacity .8s ease}
+  #stage .veil.is-gone{opacity:0;pointer-events:none}
+  #stage .veil p{margin:0;font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;
+    letter-spacing:.28em;text-transform:uppercase;color:rgba(232,199,126,.7);
+    animation:labelPulse 1.8s ease-in-out infinite}
+
+  @media (prefers-reduced-motion:reduce){
+    #stage .flake{animation:none;opacity:.4}
+    #stage .world{transition:none}
+  }
+</style>
+</head>
+<body>
+<div id="fit">
+  <div id="stage">
+    <div class="world" id="world">
+      <img class="stripsnow" id="strip" alt="">
+    </div>
+    <div class="vignette"></div>
+    <div class="snowfall" id="snowfall"></div>
+
+    <div class="hud">
+      <p class="hud-title">The trail</p>
+      <p class="hud-sub">read the snow</p>
+      <div class="hud-row">
+        <div class="dots" id="dots"><i></i><i></i><i></i></div>
+        <div class="lvl" id="lvl">
+          <button type="button" data-l="b1">B1</button>
+          <button type="button" data-l="b2" class="is-on">B2</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="nb" id="nb">
+      <img class="nb-paper" src="empty-notebook.webp" onerror="this.onerror=null;this.src='empty-notebook.png'" alt="">
+      <div class="nb-inner">
+        <p class="nb-head">Field notes</p>
+        <div class="nb-lines" id="nbLines"></div>
+      </div>
+    </aside>
+
+    <section class="card" id="card" aria-live="polite"></section>
+
+    <div class="reveal" id="reveal">
+      <img src="wide-shot-tower.webp" onerror="this.onerror=null;this.src='wide-shot-tower.jpg'" alt="">
+      <div class="reveal-shade"></div>
+      <div class="reveal-copy">
+        <p class="kicker">The trail ends</p>
+        <h2>They came across a tower, standing alone in the snow.</h2>
+        <p class="sub">It was not grown. It was built.</p>
+        <button class="go" id="go" type="button">Enter →</button>
+      </div>
+    </div>
+
+    <div class="veil" id="veil"><p>Reading the snow…</p></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ================= DATA ================= */
+
+  var STOPS = [
+    {
+      id: 'walk', x: 600, y: 400, title: 'the first print', min: 'b1',
+      src: ['print_walk_night.webp', 'print_walk_night.png'],
+      items: [
+        {
+          stem: 'He ___ slowly.', cue: 'walk',
+          options: [
+            { t: 'was walking', ok: true },
+            { t: 'walked', fb: 'You have the event, but the print is even and the snow is still falling around him. This is what was happening — not what he did next.' },
+            { t: 'had walked', fb: 'Past perfect needs a later past moment to sit before. Is there one in this picture yet?' }
+          ],
+          hint: 'Is the snow still falling in the picture? Then the action is still open.'
+        },
+        {
+          stem: 'Snow ___ around him.', cue: 'fall',
+          options: [
+            { t: 'fell', fb: 'The snow is still in the air. It was not one finished action.' },
+            { t: 'was falling', ok: true },
+            { t: 'had fallen', fb: 'Nothing is finished here — it is still coming down.' }
+          ],
+          hint: 'Look at the air, not the ground.'
+        },
+        {
+          stem: 'By the time we got here, the snow ___ the old tracks.', cue: 'cover',
+          options: [
+            { t: 'covered', fb: 'By the time already puts our arrival in the past. What happened before that arrival needs one step further back.' },
+            { t: 'was covering', fb: 'Was covering happens at the same moment. Here the covering is finished before we arrive.' },
+            { t: 'had covered', ok: true }
+          ],
+          hint: 'What happened first — the snow, or our arrival?'
+        }
+      ]
+    },
+    {
+      id: 'deep', x: 1440, y: 400, title: 'the deep print', min: 'b1',
+      src: ['print_deep_night.webp', 'print_deep_night.png'],
+      items: [
+        {
+          stem: 'He ___.', cue: 'run',
+          options: [
+            { t: 'was running', ok: true },
+            { t: 'ran', fb: 'One finished action? Look at the print — the snow is kicked back behind the toe and the front edge is torn. That is a whole action in progress.' },
+            { t: 'had run', fb: 'Had run puts it before something else. Before what?' }
+          ],
+          hint: 'Deep at the toe, torn at the front. He was in the middle of it.'
+        },
+        {
+          stem: 'He ___ to listen.', cue: 'stop',
+          options: [
+            { t: 'stopped', ok: true },
+            { t: 'was stopping', fb: 'Was stopping is a process. He did not slow down — he stopped, all at once.' },
+            { t: 'had stopped', fb: 'This is the event that breaks the picture. Past simple does that.' }
+          ],
+          hint: 'A short action that breaks the long one. Which tense is short?'
+        },
+        {
+          stem: 'While he ___ there, something came out of the trees.', cue: 'stand',
+          options: [
+            { t: 'stood', fb: 'While holds two actions open at the same time. One is long, one is short. Which one takes the -ing?' },
+            { t: 'was standing', ok: true },
+            { t: 'had stood', fb: 'While puts them together in one moment, not one before the other.' }
+          ],
+          hint: 'Two things happen at once: one long, one short.'
+        }
+      ]
+    },
+    {
+      id: 'track', x: 2280, y: 400, title: 'the second trail', min: 'b1',
+      src: ['print_track_night.webp', 'print_track_night.png'],
+      items: [
+        {
+          stem: 'Something ___ here before him.', cue: 'walk',
+          options: [
+            { t: 'walked', fb: '“Before him” puts this trail earlier than his. Earlier than a past moment is past perfect.' },
+            { t: 'was walking', fb: 'Was walking is the same moment. The words “before him” say this one is older.' },
+            { t: 'had walked', ok: true }
+          ],
+          hint: 'Two words are the clue: “before him”.'
+        },
+        {
+          stem: 'It ___ him.', cue: 'follow',
+          options: [
+            { t: 'was following', ok: true },
+            { t: 'followed', fb: 'Two trails, side by side, the same length. They belong to the same moment — the long one, still in progress.' },
+            { t: 'had followed', fb: 'Had followed would mean it stopped. The trail goes on.' }
+          ],
+          hint: 'Two trails, the same length. They were happening together.'
+        },
+        {
+          min: 'b2',
+          stem: 'He ___ for a long time.', cue: 'run',
+          options: [
+            { t: 'ran', fb: '“For a long time” tells you how long, up to a point in the past. That needs perfect continuous.' },
+            { t: 'was running', fb: 'Was running is about the moment, not about how long. Look at “for a long time”.' },
+            { t: 'had been running', ok: true }
+          ],
+          hint: 'How long, up to a past moment — which form does that?'
+        },
+        {
+          min: 'b2', type: 'sentences',
+          prompt: 'Two trails. Which sentence can’t be true?',
+          options: [
+            { t: 'He had walked across the clearing before the snow began.', fb: 'This one works: “before the snow began” gives had walked something to sit before.' },
+            { t: 'He was walking across the clearing when the snow began.', fb: 'This one works too: when puts both actions in the same moment, so the long one takes was walking.' },
+            { t: 'He had walked across the clearing when the snow began.', ok: true }
+          ],
+          hint: 'With “when”, the two actions sit close together. What does “had walked” need instead?',
+          feedback: 'With <em>when</em>, the two actions sit close together — so the long one takes <em>was walking</em>. <em>Had walked</em> puts the action completely before, and that needs <em>by the time</em> or <em>after</em>.',
+          note: 'By the time the snow began, he had walked across the clearing.'
+        }
+      ]
+    }
+  ];
+
+  var FINAL_NOTE = 'They came across a tower.';
+
+  /* ================= STATE ================= */
+
+  var state = { level: 'b2', stop: 0, item: 0, solved: 0, melting: false };
+
+  var world, card, nb, nbLines, dots, veil, reveal, lvlBox;
+  var patchImg = null;
+  var printSrc = {};
+
+  /* ================= HELPERS ================= */
+
+  function $(s){ return document.querySelector(s); }
+  function el(tag, cls){ var e = document.createElement(tag); if (cls) e.className = cls; return e; }
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  function loadImg(names){
+    return new Promise(function(res){
+      var i = 0;
+      function next(){
+        if (i >= names.length) { res(null); return; }
+        var im = new Image();
+        im.onload = function(){ res(im); };
+        im.onerror = function(){ i++; next(); };
+        im.src = names[i];
+      }
+      next();
+    });
+  }
+
+  function itemsOf(stop){
+    return stop.items.filter(function(it){
+      return state.level === 'b2' || it.min !== 'b2';
+    });
+  }
+
+  /* ================= BUILD ================= */
+
+  function buildStops(){
+    STOPS.forEach(function(stop, i){
+      var wrap = el('div', 'stop');
+      wrap.style.left = stop.x + 'px';
+      wrap.style.top = stop.y + 'px';
+      wrap.dataset.i = i;
+
+      var focus = el('div', 'focus');
+      focus.innerHTML =
+        '<img class="ghost g1" alt="">' +
+        '<img class="ghost g2" alt="">' +
+        '<img class="ghost g3" alt="">' +
+        '<img class="print" alt="">' +
+        '<canvas class="melt"></canvas>' +
+        '<div class="brush"></div>' +
+        '<p class="melt-label">Brush the snow</p>';
+
+      wrap.appendChild(focus);
+      world.appendChild(wrap);
+    });
+  }
+
+  function paintPrints(){
+    STOPS.forEach(function(stop, i){
+      var s = printSrc[stop.id];
+      if (!s) return;
+      var wrap = world.querySelector('.stop[data-i="' + i + '"]');
+      wrap.querySelector('.print').src = s;
+      wrap.querySelectorAll('.ghost').forEach(function(g){ g.src = s; });
+    });
+  }
+
+  /* ================= MELT ================= */
+
+  var DPR = Math.min(2, window.devicePixelRatio || 1);
+  var MW = 300, MH = 380;
+
+  function initMelt(stopEl){
+    var cv = stopEl.querySelector('.melt');
+    var ctx = cv.getContext('2d', { willReadFrequently: true });
+    cv.width = MW * DPR;
+    cv.height = MH * DPR;
+
+    var done = false;
+
+    function drawBase(){
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      if (patchImg) {
+        ctx.drawImage(patchImg, 0, 0, cv.width, cv.height);
+      } else {
+        ctx.fillStyle = 'rgba(206,220,236,.96)';
+        ctx.fillRect(0, 0, cv.width, cv.height);
+      }
+      baseSolid = opaqueCount();
+    }
+
+    function eraseAt(x, y, k){
+      var r = 46 * DPR * (k || 1);
+      ctx.globalCompositeOperation = 'destination-out';
+      var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(0,0,0,1)');
+      g.addColorStop(.55, 'rgba(0,0,0,.88)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function opaqueCount(){
+      var d = ctx.getImageData(0, 0, cv.width, cv.height).data;
+      var solid = 0;
+      for (var i = 3; i < d.length; i += 4 * 23) { if (d[i] >= 40) solid++; }
+      return solid;
+    }
+
+    var baseSolid = 0;
+
+    function cleared(){
+      var cur = opaqueCount();
+      if (baseSolid <= 0) return 0;
+      return Math.max(0, 1 - cur / baseSolid);
+    }
+
+    var last = 0, running = false;
+
+    function complete(){
+      if (done) return;
+      done = true;
+      cv.classList.add('is-gone');
+      stopEl.classList.add('is-melted');
+      window.setTimeout(openCard, 420);
+    }
+
+    var focus = stopEl.querySelector('.focus');
+    var brush = stopEl.querySelector('.brush');
+
+    focus.addEventListener('pointerenter', function(){ brush.style.opacity = 1; });
+    focus.addEventListener('pointerleave', function(){ brush.style.opacity = 0; });
+    focus.addEventListener('pointermove', function(e){
+      var r = focus.getBoundingClientRect();
+      var k = r.width / 300;                 // stage may be scaled to fit
+      brush.style.left = ((e.clientX - r.left) / k) + 'px';
+      brush.style.top = ((e.clientY - r.top) / k) + 'px';
+
+      if (done || !stopEl.classList.contains('is-active')) return;
+
+      var cvr = cv.getBoundingClientRect();
+      var sx = cv.width / cvr.width, sy = cv.height / cvr.height;
+      var x = (e.clientX - cvr.left) * sx;
+      var y = (e.clientY - cvr.top) * sy;
+      if (x < 0 || y < 0 || x > cv.width || y > cv.height) return;
+
+      eraseAt(x, y);
+
+      var now = performance.now();
+      if (!running && now - last > 130) {
+        last = now;
+        if (cleared() > 0.5) complete();
+      }
+    });
+
+    focus.addEventListener('pointerdown', function(e){
+      if (done || !stopEl.classList.contains('is-active')) return;
+      var cvr = cv.getBoundingClientRect();
+      var sx = cv.width / cvr.width, sy = cv.height / cvr.height;
+      eraseAt((e.clientX - cvr.left) * sx, (e.clientY - cvr.top) * sy, 1.9);
+      if (cleared() > 0.5) complete();
+    });
+
+    stopEl._reset = function(){
+      done = false;
+      drawBase();
+      cv.classList.remove('is-gone');
+    };
+
+    drawBase();
+    stopEl._reset();
+  }
+
+  /* ================= CAMERA ================= */
+
+  function panTo(i){
+    world.style.transform = 'translate3d(' + (-840 * i) + 'px,0,0)';
+  }
+
+  function activate(i){
+    STOPS.forEach(function(s, k){
+      var wrap = world.querySelector('.stop[data-i="' + k + '"]');
+      wrap.classList.toggle('is-active', k === i);
+    });
+    dots.querySelectorAll('i').forEach(function(d, k){
+      d.classList.toggle('on', k === i);
+    });
+  }
+
+  /* ================= CARD ================= */
+
+  function stopEl(){
+    return world.querySelector('.stop[data-i="' + state.stop + '"]');
+  }
+
+  function openCard(){
+    if (state.item >= itemsOf(STOPS[state.stop]).length) { endStop(); return; }
+    renderCard();
+    card.classList.add('is-open');
+  }
+
+  function renderCard(){
+    var stop = STOPS[state.stop];
+    var list = itemsOf(stop);
+    var it = list[state.item];
+
+    var stemHtml = '';
+    if (it.type === 'sentences') {
+      stemHtml = '<p class="prompt">' + esc(it.prompt) + '</p>';
+    } else {
+      stemHtml = '<p class="stem">' +
+        esc(it.stem).replace('___', '<span class="gap" id="gap">…</span>') +
+        '<span class="cue">(' + esc(it.cue) + ')</span></p>';
+    }
+
+    card.innerHTML =
+      '<div class="card-top">' +
+        '<p class="kicker">' + esc(stop.title) + '</p>' +
+        '<p class="counter">' + (state.item + 1) + ' / ' + list.length + '</p>' +
+      '</div>' +
+      stemHtml +
+      '<div class="chips' + (it.type === 'sentences' ? ' is-sentences' : '') + '">' +
+        it.options.map(function(o, i){
+          return '<button class="chip" type="button" data-i="' + i + '">' + esc(o.t) + '</button>';
+        }).join('') +
+      '</div>' +
+      '<p class="fb" id="fb"></p>' +
+      '<div class="card-foot"><button class="hint" type="button" id="hintBtn">Sonic screwdriver</button></div>';
+
+    var fb = card.querySelector('#fb');
+
+    card.querySelectorAll('.chip').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var o = it.options[Number(btn.dataset.i)];
+        if (!o) return;
+
+        if (o.ok) {
+          card.querySelectorAll('.chip').forEach(function(b){ b.disabled = true; b.style.cursor = 'default'; });
+          btn.classList.add('is-right');
+
+          var gap = card.querySelector('#gap');
+          if (gap) { gap.textContent = o.t; gap.classList.add('is-filled'); }
+
+          fb.className = 'fb is-on';
+          fb.innerHTML = it.feedback || positiveFor(it, o.t);
+
+          window.setTimeout(function(){ solve(it, o); }, 1100);
+        } else {
+          btn.classList.add('is-wrong');
+          fb.className = 'fb is-on';
+          fb.textContent = o.fb || 'Not this one. Look at the snow again.';
+          window.setTimeout(function(){ btn.classList.remove('is-wrong'); }, 520);
+        }
+      });
+    });
+
+    var hintBtn = card.querySelector('#hintBtn');
+    hintBtn.addEventListener('click', function(){
+      fb.className = 'fb is-on is-hint';
+      fb.textContent = '🔧 ' + it.hint;
+      hintBtn.disabled = true;
+    });
+  }
+
+  function positiveFor(it, answer){
+    return 'Yes — “' + answer + '” fits the snow.';
+  }
+
+  function solve(it, o){
+    var sentence;
+    if (it.type === 'sentences') {
+      sentence = it.note;
+    } else {
+      sentence = it.stem.replace('___', o.t);
+    }
+
+    addNote(sentence);
+    state.solved++;
+
+    lockLevel();
+
+    state.item++;
+    card.classList.remove('is-open');
+    window.setTimeout(function(){
+      if (state.item >= itemsOf(STOPS[state.stop]).length) { endStop(); }
+      else { openCard(); }
+    }, 420);
+  }
+
+  /* ================= NOTEBOOK ================= */
+
+  function addNote(text){
+    if (!text) return;
+    nb.classList.add('is-in');
+
+    nbLines.querySelectorAll('p.old').forEach(function(p){ p.classList.remove('old'); });
+    var prev = nbLines.querySelectorAll('p');
+    if (prev.length) prev[prev.length - 1].classList.add('old');
+
+    var p = el('p');
+    p.textContent = text;
+    nbLines.appendChild(p);
+
+    var all = nbLines.querySelectorAll('p');
+    if (all.length > 9) all[0].remove();
+  }
+
+  /* ================= FLOW ================= */
+
+  function endStop(){
+    var wrap = stopEl();
+    wrap.classList.add('is-done');
+
+    if (state.stop < STOPS.length - 1) {
+      state.stop++;
+      state.item = 0;
+      panTo(state.stop);
+      window.setTimeout(function(){ activate(state.stop); }, 900);
+      window.setTimeout(function(){ openCard(); }, 1500);
+    } else {
+      finish();
+    }
+  }
+
+  function finish(){
+    addNote(FINAL_NOTE);
+    window.setTimeout(function(){
+      reveal.classList.add('is-on');
+    }, 1100);
+  }
+
+  function lockLevel(){
+    lvlBox.querySelectorAll('button').forEach(function(b){ b.disabled = true; });
+  }
+
+  /* ================= SNOW ================= */
+
+  function snowfall(){
+    var box = $('#snowfall');
+    var n = 38;
+    for (var i = 0; i < n; i++) {
+      var f = el('span', 'flake');
+      var size = 1.6 + Math.random() * 3.4;
+      f.style.width = size.toFixed(2) + 'px';
+      f.style.height = size.toFixed(2) + 'px';
+      f.style.left = (Math.random() * 1200).toFixed(0) + 'px';
+      f.style.opacity = (0.25 + Math.random() * 0.55).toFixed(2);
+      f.style.setProperty('--dur', (8 + Math.random() * 14).toFixed(2) + 's');
+      f.style.setProperty('--delay', (-Math.random() * 18).toFixed(2) + 's');
+      if (Math.random() > 0.7) f.style.filter = 'blur(1px)';
+      box.appendChild(f);
+    }
+  }
+
+  /* ================= FIT ================= */
+
+  function fit(){
+    var s = Math.min(window.innerWidth / 1200, window.innerHeight / 675);
+    document.getElementById('stage').style.transform = 'scale(' + s + ')';
+  }
+
+  /* ================= INIT ================= */
+
+  function init(){
+    world = $('#world');
+    card = $('#card');
+    nb = $('#nb');
+    nbLines = $('#nbLines');
+    dots = $('#dots');
+    veil = $('#veil');
+    reveal = $('#reveal');
+    lvlBox = $('#lvl');
+
+    fit();
+    window.addEventListener('resize', fit);
+
+    buildStops();
+    initSnowStrip();
+
+    // level switch
+    lvlBox.querySelectorAll('button').forEach(function(b){
+      b.addEventListener('click', function(){
+        if (state.solved > 0) return;
+        state.level = b.dataset.l;
+        lvlBox.querySelectorAll('button').forEach(function(x){ x.classList.toggle('is-on', x === b); });
+      });
+    });
+
+    $('#go').addEventListener('click', function(){
+      document.dispatchEvent(new CustomEvent('tch:go-madge', { bubbles: true }));
+    });
+
+    // load the snow patch, then everything else
+    loadImg(['pale-of-snow.webp', 'pale-of-snow.png']).then(function(im){
+      patchImg = im;
+
+      var jobs = STOPS.map(function(s){ return loadImg(s.src).then(function(img){ printSrc[s.id] = img ? img.src : null; }); });
+      return Promise.all(jobs);
+    }).then(function(){
+      paintPrints();
+      STOPS.forEach(function(s, i){
+        initMelt(world.querySelector('.stop[data-i="' + i + '"]'));
+      });
+
+      snowfall();
+      panTo(0);
+      activate(0);
+      veil.classList.add('is-gone');
+
+      window.setTimeout(function(){ window.dispatchEvent(new Event('resize')); }, 60);
+    });
+  }
+
+  function initSnowStrip(){
+    var strip = $('#strip');
+    strip.onerror = function(){ this.onerror = null; this.src = 'snow_strip_3840.jpg'; };
+    strip.src = 'snow_strip.webp';
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
 
