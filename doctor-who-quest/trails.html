@@ -30,25 +30,33 @@
   #stage .focus{position:absolute;left:0;top:0;width:300px;height:420px;
     transform:translate(-50%,-50%);touch-action:none}
   #stage .stop:not(.is-active) .focus{pointer-events:none}
-  #stage .print,#stage .ghost{position:absolute;left:50%;top:50%;height:330px;width:auto;
-    pointer-events:none;filter:brightness(.92) saturate(.9) drop-shadow(0 14px 24px rgba(2,10,20,.55));
+
+  #stage .print{position:absolute;left:50%;top:50%;height:330px;width:auto;
+    transform:translate(-50%,-50%);z-index:2;pointer-events:none;
+    filter:brightness(.92) saturate(.9) drop-shadow(0 14px 24px rgba(2,10,20,.55));
     transition:opacity .6s ease, filter .6s ease}
-  #stage .print{transform:translate(-50%,-50%);z-index:2}
-  #stage .ghost{z-index:1}
-  #stage .g1{transform:translate(calc(-50% - 118px),calc(-50% - 46px)) scale(.50);opacity:.46}
-  #stage .g2{transform:translate(calc(-50% - 198px),calc(-50% - 84px)) scale(.36);opacity:.30}
-  #stage .g3{transform:translate(calc(-50% - 250px),calc(-50% - 112px)) scale(.26);opacity:.20}
-  #stage .stop.is-done .print,#stage .stop.is-done .ghost{filter:brightness(.72) saturate(.75)}
+  #stage .stop.is-done .print{filter:brightness(.72) saturate(.75)}
+
+  /* older prints: a faint dotted path receding up-left */
+  #stage .trail{position:absolute;left:50%;top:50%;width:250px;height:120px;
+    transform:translate(-104%,-74%) rotate(-14deg);z-index:1;pointer-events:none;opacity:.85;
+    background-image:
+      radial-gradient(ellipse 6px 11px at 50% 50%, rgba(176,197,224,.6) 0 42%, rgba(176,197,224,0) 74%),
+      radial-gradient(ellipse 6px 11px at 50% 50%, rgba(176,197,224,.6) 0 42%, rgba(176,197,224,0) 74%);
+    background-size:38px 48px;background-position:0 0,19px 24px;background-repeat:repeat;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 38%,#000 78%,transparent);
+    mask-image:linear-gradient(90deg,transparent,#000 38%,#000 78%,transparent)}
 
   #stage canvas.melt{position:absolute;left:50%;top:50%;width:300px;height:420px;
     transform:translate(-50%,-50%);z-index:3;pointer-events:none;
-    filter:brightness(.74) saturate(.85);transition:opacity .6s ease, filter .6s ease}
-  #stage canvas.melt.is-gone{opacity:0;filter:brightness(.74) saturate(.85) blur(3px)}
+    transition:opacity .6s ease, filter .6s ease}
+  #stage canvas.melt.is-gone{opacity:0;filter:blur(3px)}
 
   #stage .brush{position:absolute;left:0;top:0;width:92px;height:92px;margin:-46px 0 0 -46px;
     border-radius:50%;border:1px solid rgba(226,244,255,.6);z-index:4;pointer-events:none;opacity:0;
     box-shadow:inset 0 0 26px rgba(170,222,255,.28),0 0 26px rgba(140,200,255,.22);
     transition:opacity .25s ease}
+
   #stage .melt-label{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);
     margin:0;z-index:5;pointer-events:none;white-space:nowrap;
     font-family:Arial,Helvetica,sans-serif;font-size:10px;font-weight:700;letter-spacing:.22em;
@@ -537,9 +545,7 @@
 
       var focus = el('div', 'focus');
       focus.innerHTML =
-        '<img class="ghost g1" alt="">' +
-        '<img class="ghost g2" alt="">' +
-        '<img class="ghost g3" alt="">' +
+        '<div class="trail"></div>' +
         '<img class="print" alt="">' +
         '<canvas class="melt"></canvas>' +
         '<div class="brush"></div>' +
@@ -554,9 +560,7 @@
     STOPS.forEach(function(stop, i){
       var s = printSrc[stop.id];
       if (!s) return;
-      var wrap = world.querySelector('.stop[data-i="' + i + '"]');
-      wrap.querySelector('.print').src = s;
-      wrap.querySelectorAll('.ghost').forEach(function(g){ g.src = s; });
+      world.querySelector('.stop[data-i="' + i + '"] .print').src = s;
     });
   }
 
@@ -571,21 +575,27 @@
     var done = false;
     var baseSolid = 0;
 
+    /* where this stop sits in world pixels — the snow strip is 1:1 with the world */
+    var wx = parseFloat(stopEl.style.left) || 0;
+    var wy = parseFloat(stopEl.style.top) || 0;
+
     function drawBase(){
       ctx.globalCompositeOperation = 'source-over';
       ctx.clearRect(0, 0, cv.width, cv.height);
 
-      /* opaque snow base so the print cannot show through the patch */
-      ctx.fillStyle = 'rgb(200,212,232)';
+      ctx.fillStyle = 'rgb(132,144,161)';
       ctx.fillRect(0, 0, cv.width, cv.height);
 
+      /* an exact copy of the snow that sits behind the print, so the cover is invisible */
       if (patchImg){
-        var s = Math.max(cv.width / patchImg.width, cv.height / patchImg.height);
-        var dw = patchImg.width * s, dh = patchImg.height * s;
-        ctx.drawImage(patchImg, (cv.width - dw) / 2, (cv.height - dh) / 2, dw, dh);
+        var sx = Math.max(0, wx - FW / 2);
+        var sy = Math.max(0, wy - FH / 2);
+        var sw = Math.min(FW, patchImg.width - sx);
+        var sh = Math.min(FH, patchImg.height - sy);
+        ctx.drawImage(patchImg, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
       }
 
-      /* feather the edges into the snow around it */
+      /* soft edge so there is never a hard rectangle */
       ctx.globalCompositeOperation = 'destination-in';
       ctx.save();
       ctx.translate(cv.width / 2, cv.height / 2);
@@ -644,18 +654,18 @@
     var last = 0;
     var idleTimer = null;
 
-    focus.addEventListener('pointerenter', function(e){ brushDot.style.opacity = 1; move(e); });
-    focus.addEventListener('pointerleave', function(){
-      brushDot.style.opacity = 0;
-      Sound.brush(false);
-    });
-
     function move(e){
       var r = focus.getBoundingClientRect();
       var k = r.width / FW;
       brushDot.style.left = ((e.clientX - r.left) / k) + 'px';
       brushDot.style.top = ((e.clientY - r.top) / k) + 'px';
     }
+
+    focus.addEventListener('pointerenter', function(e){ brushDot.style.opacity = 1; move(e); });
+    focus.addEventListener('pointerleave', function(){
+      brushDot.style.opacity = 0;
+      Sound.brush(false);
+    });
 
     focus.addEventListener('pointermove', function(e){
       move(e);
@@ -816,7 +826,7 @@
     var step = 420;
     notes.forEach(function(text, i){
       window.setTimeout(function(){
-        addLine(text, i);
+        addLine(text);
         Sound.sfx('ink');
       }, 520 + i * step);
     });
@@ -923,7 +933,8 @@
       document.dispatchEvent(new CustomEvent('tch:go-madge', { bubbles: true }));
     });
 
-    loadImg(['pale-of-snow.webp', 'pale-of-snow.png']).then(function(im){
+    /* the snow cover is a copy of the strip itself */
+    loadImg(['snow_strip.webp', 'snow_strip_3840.jpg']).then(function(im){
       patchImg = im;
       return Promise.all(STOPS.map(function(s){
         return loadImg(s.src).then(function(img){ printSrc[s.id] = img ? img.src : null; });
