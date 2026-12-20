@@ -31,21 +31,12 @@
     transform:translate(-50%,-50%);touch-action:none}
   #stage .stop:not(.is-active) .focus{pointer-events:none}
 
-  #stage .print{position:absolute;left:50%;top:50%;height:330px;width:auto;
-    transform:translate(-50%,-50%);z-index:2;pointer-events:none;
+  #stage .print{position:absolute;left:50%;top:50%;height:285px;width:auto;
+    transform:translate(-50%,-50%) rotate(var(--rot,90deg));z-index:2;pointer-events:none;
     filter:brightness(.92) saturate(.9) drop-shadow(0 14px 24px rgba(2,10,20,.55));
     transition:opacity .6s ease, filter .6s ease}
   #stage .stop.is-done .print{filter:brightness(.72) saturate(.75)}
 
-  /* older prints: a faint dotted path receding up-left */
-  #stage .trail{position:absolute;left:50%;top:50%;width:250px;height:120px;
-    transform:translate(-104%,-74%) rotate(-14deg);z-index:1;pointer-events:none;opacity:.85;
-    background-image:
-      radial-gradient(ellipse 6px 11px at 50% 50%, rgba(176,197,224,.6) 0 42%, rgba(176,197,224,0) 74%),
-      radial-gradient(ellipse 6px 11px at 50% 50%, rgba(176,197,224,.6) 0 42%, rgba(176,197,224,0) 74%);
-    background-size:38px 48px;background-position:0 0,19px 24px;background-repeat:repeat;
-    -webkit-mask-image:linear-gradient(90deg,transparent,#000 38%,#000 78%,transparent);
-    mask-image:linear-gradient(90deg,transparent,#000 38%,#000 78%,transparent)}
 
   #stage canvas.melt{position:absolute;left:50%;top:50%;width:300px;height:420px;
     transform:translate(-50%,-50%);z-index:3;pointer-events:none;
@@ -149,12 +140,12 @@
   #stage .nb-paper{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;
     filter:drop-shadow(0 24px 44px rgba(2,10,20,.6));pointer-events:none}
   #stage .nb-inner{position:absolute;inset:0}
-  #stage .nb-head{position:absolute;left:46px;top:18px;margin:0;
+  #stage .nb-head{position:absolute;left:46px;top:12px;margin:0;
     font-family:Arial,Helvetica,sans-serif;font-size:9px;font-weight:700;letter-spacing:.22em;
     text-transform:uppercase;color:rgba(90,64,30,.5)}
-  #stage .nb-lines{position:absolute;left:46px;right:36px;top:16px;height:574px;overflow:hidden;
+  #stage .nb-lines{position:absolute;left:46px;right:36px;top:34px;height:556px;overflow:hidden;
     background-image:linear-gradient(to bottom,rgba(118,140,166,.5) 0 1px,rgba(0,0,0,0) 1px);
-    background-size:100% 26px;background-repeat:repeat-y;background-position:0 22px}
+    background-size:100% 26px;background-repeat:repeat-y;background-position:0 20px}
   #stage .nb-lines p{margin:0;font-family:"Caveat",cursive;font-size:20px;line-height:26px;
     color:#26313f;white-space:normal;clip-path:inset(0 100% 0 0);
     animation:ink .75s ease forwards;text-shadow:0 1px 0 rgba(255,255,255,.35)}
@@ -335,6 +326,21 @@
       } else if (name === 'step'){
         burst(t, 0.20, 'lowpass', 520, 0.9, 0.07, 0.8);
         tone(78, t, 0.18, 0.045, 'sine', 60);
+      } else if (name === 'pan'){
+        /* camera slides right to the next print: air sweep + two steps in snow */
+        var src = ac.createBufferSource(); src.buffer = noise; src.loop = true;
+        var bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.7;
+        bp.frequency.setValueAtTime(240, t);
+        bp.frequency.linearRampToValueAtTime(520, t + 0.55);
+        bp.frequency.linearRampToValueAtTime(280, t + 1.2);
+        var ng = ac.createGain();
+        ng.gain.setValueAtTime(0.0001, t);
+        ng.gain.exponentialRampToValueAtTime(0.045, t + 0.3);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t + 1.25);
+        src.connect(bp); bp.connect(ng); ng.connect(master);
+        src.start(t); src.stop(t + 1.35);
+        burst(t + 0.2, 0.2, 'lowpass', 470, 0.9, 0.05, 0.8);
+        burst(t + 0.65, 0.2, 'lowpass', 420, 0.9, 0.04, 0.8);
       } else if (name === 'ink'){
         burst(t, 0.055, 'highpass', 2400, 0.6, 0.026, 1.2);
       } else if (name === 'melt'){
@@ -403,15 +409,6 @@
             { t: 'had fallen', fb: 'Nothing is finished here — it is still coming down.' }
           ],
           hint: 'Look at the air, not the ground.'
-        },
-        {
-          stem: 'By the time we got here, the snow ___ the old tracks.', cue: 'cover',
-          options: [
-            { t: 'covered', fb: 'By the time already puts our arrival in the past. What happened before that arrival needs one step further back.' },
-            { t: 'was covering', fb: 'Was covering happens at the same moment. Here the covering is finished before we arrive.' },
-            { t: 'had covered', ok: true }
-          ],
-          hint: 'What happened first — the snow, or our arrival?'
         }
       ]
     },
@@ -436,15 +433,6 @@
             { t: 'had stopped', fb: 'This is the event that breaks the picture. Past simple does that.' }
           ],
           hint: 'A short action that breaks the long one. Which tense is short?'
-        },
-        {
-          stem: 'While he ___ there, something came out of the trees.', cue: 'stand',
-          options: [
-            { t: 'stood', fb: 'While holds two actions open at the same time. One is long, one is short. Which one takes the -ing?' },
-            { t: 'was standing', ok: true },
-            { t: 'had stood', fb: 'While puts them together in one moment, not one before the other.' }
-          ],
-          hint: 'Two things happen at once: one long, one short.'
         }
       ]
     },
@@ -469,30 +457,51 @@
             { t: 'had followed', fb: 'Had followed would mean he had already given up. The trail goes on.' }
           ],
           hint: 'The tracks are ahead of his boots. Who is behind whom?'
-        },
-        {
-          min: 'b2',
-          stem: 'He ___ for a long time.', cue: 'run',
-          options: [
-            { t: 'ran', fb: '“For a long time” tells you how long, up to a point in the past. That needs perfect continuous.' },
-            { t: 'was running', fb: 'Was running is about the moment, not about how long. Look at “for a long time”.' },
-            { t: 'had been running', ok: true }
-          ],
-          hint: 'How long, up to a past moment — which form does that?'
-        },
-        {
-          min: 'b2', type: 'sentences',
-          prompt: 'One of these sentences can’t be true. Which one?',
-          options: [
-            { t: 'He had walked across the clearing before the snow began.', fb: 'This one works: “before the snow began” gives had walked something to sit before.' },
-            { t: 'He was walking across the clearing when the snow began.', fb: 'This one works too: when puts both actions in the same moment, so the long one takes was walking.' },
-            { t: 'He had walked across the clearing when the snow began.', ok: true }
-          ],
-          hint: 'With “when”, the two actions sit close together. What does “had walked” need instead?',
-          feedback: 'With <em>when</em>, the two actions sit close together — so the long one takes <em>was walking</em>. <em>Had walked</em> puts the action completely before, and that needs <em>by the time</em> or <em>after</em>.',
-          note: 'By the time the snow began, he had walked across the clearing.'
         }
       ]
+    }
+  ];
+
+  /* B2 only — a harder second look once all three prints are read */
+  var GATE = [
+    {
+      stem: 'By the time we got here, the snow ___ the old tracks.', cue: 'cover',
+      options: [
+        { t: 'covered', fb: 'By the time already puts our arrival in the past. What happened before that arrival needs one step further back.' },
+        { t: 'was covering', fb: 'Was covering happens at the same moment. Here the covering is finished before we arrive.' },
+        { t: 'had covered', ok: true }
+      ],
+      hint: 'What happened first — the snow, or our arrival?'
+    },
+    {
+      stem: 'While he ___ there, something came out of the trees.', cue: 'stand',
+      options: [
+        { t: 'stood', fb: 'While holds two actions open at the same time. One is long, one is short. Which one takes the -ing?' },
+        { t: 'was standing', ok: true },
+        { t: 'had stood', fb: 'While puts them together in one moment, not one before the other.' }
+      ],
+      hint: 'Two things happen at once: one long, one short.'
+    },
+    {
+      stem: 'He ___ for a long time.', cue: 'run',
+      options: [
+        { t: 'ran', fb: '“For a long time” tells you how long, up to a point in the past. That needs perfect continuous.' },
+        { t: 'was running', fb: 'Was running is about the moment, not about how long. Look at “for a long time”.' },
+        { t: 'had been running', ok: true }
+      ],
+      hint: 'How long, up to a past moment — which form does that?'
+    },
+    {
+      type: 'sentences',
+      prompt: 'One of these sentences can’t be true. Which one?',
+      options: [
+        { t: 'He had walked across the clearing before the snow began.', fb: 'This one works: “before the snow began” gives had walked something to sit before.' },
+        { t: 'He was walking across the clearing when the snow began.', fb: 'This one works too: when puts both actions in the same moment, so the long one takes was walking.' },
+        { t: 'He had walked across the clearing when the snow began.', ok: true }
+      ],
+      hint: 'With “when”, the two actions sit close together. What does “had walked” need instead?',
+      feedback: 'With <em>when</em>, the two actions sit close together — so the long one takes <em>was walking</em>. <em>Had walked</em> puts the action completely before, and that needs <em>by the time</em> or <em>after</em>.',
+      note: 'By the time the snow began, he had walked across the clearing.'
     }
   ];
 
@@ -515,7 +524,7 @@
 
   /* ============ STATE ============ */
 
-  var state = { level: 'b2', stop: 0, item: 0, solved: 0 };
+  var state = { level: 'b2', stop: 0, item: 0, solved: 0, gate: false };
   var notes = [];
 
   var world, card, nb, nbLines, dots, veil, reveal, lvlBox, nextBtn;
@@ -560,7 +569,6 @@
 
       var focus = el('div', 'focus');
       focus.innerHTML =
-        '<div class="trail"></div>' +
         '<img class="print" alt="">' +
         '<canvas class="melt"></canvas>' +
         '<div class="brush"></div>' +
@@ -615,9 +623,9 @@
       ctx.save();
       ctx.translate(cv.width / 2, cv.height / 2);
       ctx.scale(cv.width / 2, cv.height / 2);
-      var fg = ctx.createRadialGradient(0, 0, 0.78, 0, 0, 1);
+      var fg = ctx.createRadialGradient(0, 0, 0.955, 0, 0, 1);
       fg.addColorStop(0, 'rgba(0,0,0,1)');
-      fg.addColorStop(0.88, 'rgba(0,0,0,1)');
+      fg.addColorStop(0.96, 'rgba(0,0,0,1)');
       fg.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = fg;
       ctx.beginPath();
@@ -739,15 +747,28 @@
     return world.querySelector('.stop[data-i="' + state.stop + '"]');
   }
 
+  function listNow(){
+    return state.gate ? GATE : itemsOf(STOPS[state.stop]);
+  }
+
   function openCard(){
-    if (state.item >= itemsOf(STOPS[state.stop]).length) { endStop(); return; }
+    if (state.item >= listNow().length) {
+      if (!state.gate && state.stop === STOPS.length - 1 && state.level === 'b2' && GATE.length) {
+        state.gate = true;
+        state.item = 0;
+        openCard();
+        return;
+      }
+      endStop();
+      return;
+    }
     renderCard();
     card.classList.add('is-open');
   }
 
   function renderCard(){
     var stop = STOPS[state.stop];
-    var list = itemsOf(stop);
+    var list = listNow();
     var it = list[state.item];
 
     var stemHtml;
@@ -761,7 +782,7 @@
 
     card.innerHTML =
       '<div class="card-top">' +
-        '<p class="kicker">' + esc(stop.title) + '</p>' +
+        '<p class="kicker">' + esc(state.gate ? 'read it back' : stop.title) + '</p>' +
         '<p class="counter">' + (state.item + 1) + ' / ' + list.length + '</p>' +
       '</div>' +
       stemHtml +
@@ -819,10 +840,7 @@
 
     state.item++;
     card.classList.remove('is-open');
-    window.setTimeout(function(){
-      if (state.item >= itemsOf(STOPS[state.stop]).length) endStop();
-      else openCard();
-    }, 430);
+    window.setTimeout(openCard, 430);
   }
 
   /* ============ NOTEBOOK (end) ============ */
@@ -854,11 +872,12 @@
 
   function endStop(){
     stopEl().classList.add('is-done');
-    Sound.sfx('step');
 
     if (state.stop < STOPS.length - 1) {
       state.stop++;
       state.item = 0;
+      state.gate = false;
+      Sound.sfx('pan');
       panTo(state.stop);
       window.setTimeout(function(){ activate(state.stop); }, 950);
       window.setTimeout(openCard, 1550);
