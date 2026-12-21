@@ -440,13 +440,13 @@
   /* ============ DATA ============ */
 
   /* one print, two questions: his print, the other trail, his print again, the other trail again */
-  var STOPS = [
+    var STOPS = [
     {
-      id: 'walk', x: 600, y: 396, title: 'his print',
+      id: 'walk', x: 600, y: 396, title: 'Cyril’s print',
       src: ['print_walk_night.webp', 'print_walk_night.png'],
       items: [
         {
-          stem: 'He ___ slowly.', cue: 'walk',
+          stem: 'Cyril ___ slowly.', cue: 'walk',
           options: [
             { t: 'was walking', ok: true },
             { t: 'walked', fb: 'You have the event, but the print is even and the snow is still falling around him. This is what was happening — not what he did next.' },
@@ -455,7 +455,7 @@
           hint: 'Is the snow still falling in the picture? Then the action is still open.'
         },
         {
-          stem: 'Snow ___ around him.', cue: 'fall',
+          stem: 'Snow ___ around Cyril.', cue: 'fall',
           options: [
             { t: 'fell', fb: 'The snow is still in the air. It was not one finished action.' },
             { t: 'was falling', ok: true },
@@ -470,13 +470,13 @@
       src: ['print_track_night.webp', 'print_track_night.png'],
       items: [
         {
-          stem: 'Something ___ here before him.', cue: 'walk',
+          stem: 'Something ___ here before Cyril.', cue: 'walk',
           options: [
-            { t: 'walked', fb: '“Before him” puts this trail earlier than his. Earlier than a past moment is past perfect.' },
-            { t: 'was walking', fb: 'Was walking is the same moment. The words “before him” say this one is older.' },
+            { t: 'walked', fb: '“Before Cyril” puts this trail earlier than his. Earlier than a past moment is past perfect.' },
+            { t: 'was walking', fb: 'Was walking is the same moment. The words “before Cyril” say this one is older.' },
             { t: 'had walked', ok: true }
           ],
-          hint: 'Two words are the clue: “before him”.'
+          hint: 'Two words are the clue: “before Cyril”.'
         },
         {
           stem: 'By the time we got here, the snow ___ the old tracks.', cue: 'cover',
@@ -490,23 +490,23 @@
             type: 'sentences',
             prompt: 'One of these sentences can’t be true. Which one?',
             options: [
-              { t: 'He had walked across the clearing before the snow began.', fb: 'This one works: “before the snow began” gives had walked something to sit before.' },
-              { t: 'He was walking across the clearing when the snow began.', fb: 'This one works too: when puts both actions in the same moment, so the long one takes was walking.' },
-              { t: 'He had walked across the clearing when the snow began.', ok: true }
+              { t: 'Cyril had walked across the clearing before the snow began.', fb: 'This one works: “before the snow began” gives had walked something to sit before.' },
+              { t: 'Cyril was walking across the clearing when the snow began.', fb: 'This one works too: when puts both actions in the same moment, so the long one takes was walking.' },
+              { t: 'Cyril had walked across the clearing when the snow began.', ok: true }
             ],
             hint: 'With “when”, the two actions sit close together. What does “had walked” need instead?',
             feedback: 'With <em>when</em>, the two actions sit close together — so the long one takes <em>was walking</em>. <em>Had walked</em> puts the action completely before, and that needs <em>by the time</em> or <em>after</em>.',
-            note: 'By the time the snow began, he had walked across the clearing.'
+            note: 'By the time the snow began, Cyril had walked across the clearing.'
           }
         }
       ]
     },
     {
-      id: 'deep', x: 1720, y: 396, title: 'his print, deep',
+      id: 'deep', x: 1720, y: 396, title: 'Cyril’s print, deep',
       src: ['print_deep_night.webp', 'print_deep_night.png'],
       items: [
         {
-          stem: 'He ___.', cue: 'run',
+          stem: 'Cyril ___ through the snow.', cue: 'run',
           options: [
             { t: 'was running', ok: true },
             { t: 'ran', fb: 'One finished action? Look at the print — the snow is kicked back behind the toe and the front edge is torn. That is a whole action in progress.' },
@@ -515,7 +515,7 @@
           hint: 'Deep at the toe, torn at the front. He was in the middle of it.'
         },
         {
-          stem: 'He ___ to listen.', cue: 'stop',
+          stem: 'Cyril ___ to listen.', cue: 'stop',
           options: [
             { t: 'stopped', ok: true },
             { t: 'was stopping', fb: 'Was stopping is a process. He did not slow down — he stopped, all at once.' },
@@ -530,7 +530,7 @@
       src: ['print_track2_night.webp', 'print_track_night.webp', 'print_track_night.png'],
       items: [
         {
-          stem: 'He ___ it.', cue: 'follow',
+          stem: 'Cyril ___ the trail.', cue: 'follow',
           options: [
             { t: 'was following', ok: true },
             { t: 'followed', fb: 'Look at the two trails: the tracks are ahead of his boots, the same length, the same moment. That is an action in progress.' },
@@ -539,7 +539,7 @@
           hint: 'The tracks are ahead of his boots. Who is behind whom?'
         },
         {
-          stem: 'While he ___ there, something came out of the trees.', cue: 'stand',
+          stem: 'While Cyril ___ there, something came out of the trees.', cue: 'stand',
           options: [
             { t: 'stood', fb: 'While holds two actions open at the same time. One is long, one is short. Which one takes the -ing?' },
             { t: 'was standing', ok: true },
@@ -547,7 +547,7 @@
           ],
           hint: 'Two things happen at once: one long, one short.',
           alt2: {
-            stem: 'He ___ for a long time.', cue: 'run',
+            stem: 'Cyril ___ for a long time.', cue: 'run',
             options: [
               { t: 'ran', fb: '“For a long time” tells you how long, up to a point in the past. That needs perfect continuous.' },
               { t: 'was running', fb: 'Was running is about the moment, not about how long. Look at “for a long time”.' },
@@ -573,7 +573,7 @@
     'stopped': 'a short action that breaks the long one.',
     'was standing': 'while holds both actions open — the long one takes the -ing.',
     'had walked': 'earlier than his trail, so one step further back.',
-    'was following': 'the tracks are ahead of his boots — he was behind it the whole way.',
+    'was falling': 'it is still coming down: an action in progress around Cyril.',
     'had been running': 'how long, up to a past moment — perfect continuous.'
   };
 
