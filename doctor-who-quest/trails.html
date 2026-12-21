@@ -38,10 +38,11 @@
   #stage .stop.is-done .print{filter:brightness(.72) saturate(.75)}
 
 
-  #stage canvas.melt{position:absolute;left:50%;top:50%;width:520px;height:340px;
+    #stage canvas.melt{position:absolute;left:50%;top:50%;width:520px;height:340px;
     transform:translate(-50%,-50%);z-index:3;pointer-events:none;
+    filter:brightness(.7) saturate(2.6);
     transition:opacity .6s ease, filter .6s ease}
-  #stage canvas.melt.is-gone{opacity:0;filter:blur(3px)}
+  #stage canvas.melt.is-gone{opacity:0;filter:brightness(.7) saturate(2.6) blur(3px)}
 
   #stage .brush{position:absolute;left:0;top:0;width:108px;height:108px;margin:-54px 0 0 -54px;
     border-radius:50%;border:1px solid rgba(226,244,255,.6);z-index:4;pointer-events:none;opacity:0;
@@ -664,13 +665,9 @@
       ctx.fillRect(0, 0, cv.width, cv.height);
 
       /* an exact copy of the snow that sits behind the print, so the cover is invisible */
-      if (patchImg){
-        var sx = Math.max(0, wx - FW / 2);
-        var sy = Math.max(0, wy - FH / 2);
-        var sw = Math.min(FW, patchImg.width - sx);
-        var sh = Math.min(FH, patchImg.height - sy);
-        ctx.drawImage(patchImg, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
-      }
+            if (patchImg)
+        ctx.drawImage(patchImg, 0, 0, patchImg.width, patchImg.height,
+                      0, 0, cv.width, cv.height);
 
       baseSolid = opaqueCount();
     }
@@ -918,7 +915,6 @@
       Sound.sfx('pan');
       panTo(state.stop);
       window.setTimeout(function(){ activate(state.stop); }, 950);
-      window.setTimeout(openCard, 1550);
     } else {
       finish();
     }
@@ -1013,8 +1009,8 @@
       document.dispatchEvent(new CustomEvent('tch:go-madge', { bubbles: true }));
     });
 
-    /* the snow cover is a copy of the strip itself */
-    loadImg(['snow_strip.webp', 'snow_strip_3840.jpg']).then(function(im){
+        /* the snow cover is a soft snow puff, not a crop of the strip */
+    loadImg(['pale-of-snow.webp', 'pale-of-snow.png']).then(function(im){
       patchImg = im;
       return Promise.all(STOPS.map(function(s){
         return loadImg(s.src).then(function(img){ printSrc[s.id] = img ? img.src : null; });
