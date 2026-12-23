@@ -24,7 +24,7 @@
     transition:transform 1.15s cubic-bezier(.5,.05,.2,1);will-change:transform}
   #stage #cam img.bg{position:absolute;left:0;top:0;width:1200px;height:675px;object-fit:cover}
   #stage .word{position:absolute;transform:translate(-50%,-50%);
-    font-family:"Caveat",cursive;font-size:34px;letter-spacing:.02em;white-space:nowrap;
+    font-family:"Caveat",cursive;letter-spacing:.02em;white-space:nowrap;
     color:#1a1108;opacity:0;pointer-events:none;
     text-shadow:0 0 16px rgba(255,216,146,.95), 0 0 34px rgba(255,200,120,.5);
     transition:opacity .55s ease}
@@ -49,8 +49,7 @@
   @keyframes dust{to{background-position:118px 98px, -173px 151px}}
 
   /* ---------- right column: the sentence + the planks ---------- */
-  #stage .col{position:absolute;right:44px;top:54px;width:460px;
-    transition:opacity .35s ease}
+  #stage .col{position:absolute;right:44px;top:54px;width:460px;transition:opacity .35s ease}
   #stage .col.is-out{opacity:0}
   #stage .cap{margin:0;font-size:25px;font-style:italic;line-height:1.34;color:#f4ead7;
     text-shadow:0 2px 16px rgba(0,0,0,.95), 0 0 34px rgba(0,0,0,.7)}
@@ -75,21 +74,26 @@
   #stage .fb{margin:16px 0 0;min-height:46px;font-size:19px;line-height:1.34;color:#e8c77e}
   #stage .fb.is-quiet{color:#a9bcc4;font-style:italic}
 
-  /* ---------- foot: scene label + 5 marks ---------- */
+  /* ---------- foot: scene label + 10 marks ---------- */
   #stage .foot{position:absolute;left:44px;bottom:32px}
   #stage .foot-title{margin:0;font-family:"Caveat",cursive;font-size:26px;line-height:1;color:#e8c77e;
     text-shadow:0 2px 14px rgba(0,0,0,.95)}
-  #stage .dots{display:flex;gap:7px;margin-top:9px}
-  #stage .dots i{width:22px;height:3px;border-radius:2px;background:rgba(232,199,126,.22);
+  #stage .dots{display:flex;gap:5px;margin-top:9px}
+  #stage .dots i{width:16px;height:3px;border-radius:2px;background:rgba(232,199,126,.22);
     transition:background .4s ease, box-shadow .4s ease}
   #stage .dots i.on{background:#ffe2a4;box-shadow:0 0 10px rgba(232,199,126,.9)}
 
-  /* ---------- hint ---------- */
+  /* ---------- hint + sound ---------- */
   #stage .hint{position:absolute;right:44px;bottom:34px;border:0;background:none;padding:0;cursor:pointer;
     font:600 11px/1 Arial,Helvetica,sans-serif;letter-spacing:.18em;text-transform:uppercase;
     color:#e8c77e;opacity:.62;text-shadow:0 2px 10px rgba(0,0,0,.95);transition:opacity .2s ease}
   #stage .hint:hover{opacity:1}
   #stage .hint[hidden]{display:none}
+  #stage .snd{position:absolute;right:44px;bottom:60px;border:0;background:none;padding:2px 0 0;cursor:pointer;
+    font:400 20px/1 "Cormorant Garamond",Georgia,serif;color:#e8c77e;opacity:.8;
+    text-shadow:0 2px 10px rgba(0,0,0,.95);transition:opacity .2s ease}
+  #stage .snd:hover{opacity:1}
+  #stage .snd.is-off{opacity:.28;text-decoration:line-through}
 
   /* ---------- finale ---------- */
   #stage .finale{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -132,14 +136,15 @@
 
     <div class="foot">
       <p class="foot-title">The pillar of roots</p>
-      <div class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="dots" id="dots" aria-hidden="true"></div>
     </div>
 
+    <button class="snd" id="sndBtn" type="button" aria-label="Sound on or off" title="Sound">&#9834;</button>
     <button class="hint" id="hintBtn" type="button">Sonic screwdriver</button>
 
     <div class="finale" id="finale">
       <h2>It&rsquo;s worth it.</h2>
-      <p>Above them, the stairs went on up into the dark.</p>
+      <p>Ten steps up — and the dark at the top opens into a door.</p>
       <button type="button" id="goBtn">Up &uarr; to the Queen</button>
     </div>
   </div>
@@ -149,32 +154,185 @@
 (function () {
   "use strict";
 
+  /* ====================== SOUND ENGINE (Web Audio, no files) ====================== */
+  var SFX = (function () {
+    var ctx = null, master = null, nb = null, muted = false;
+    try { muted = (localStorage.getItem("ch_snd") === "0"); } catch (e) {}
+
+    function A() {
+      if (!ctx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+        master = ctx.createGain();
+        master.gain.value = muted ? 0 : 0.5;
+        master.connect(ctx.destination);
+      }
+      if (ctx.state === "suspended") { try { ctx.resume(); } catch (e) {} }
+      return ctx;
+    }
+
+    function noise() {
+      if (nb) return nb;
+      var len = Math.floor(ctx.sampleRate * 1.5);
+      nb = ctx.createBuffer(1, len, ctx.sampleRate);
+      var d = nb.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      return nb;
+    }
+
+    /* one oscillator note */
+    function tone(o) {
+      var c = A(); if (!c) return;
+      var t0 = c.currentTime + (o.t || 0);
+      var osc = c.createOscillator(), g = c.createGain();
+      osc.type = o.type || "sine";
+      osc.frequency.setValueAtTime(o.f, t0);
+      if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, t0 + o.d);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(o.g, t0 + (o.a || 0.006));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + o.d);
+      osc.connect(g); g.connect(master);
+      osc.start(t0); osc.stop(t0 + o.d + 0.05);
+    }
+
+    /* one filtered-noise gesture */
+    function nz(o) {
+      var c = A(); if (!c) return;
+      var t0 = c.currentTime + (o.t || 0);
+      var src = c.createBufferSource(); src.buffer = noise();
+      var f = c.createBiquadFilter();
+      f.type = o.type || "bandpass"; f.Q.value = o.q || 1;
+      f.frequency.setValueAtTime(o.f, t0);
+      if (o.f2) f.frequency.exponentialRampToValueAtTime(o.f2, t0 + o.d);
+      var g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(o.g, t0 + (o.a || 0.03));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + o.d);
+      src.connect(f); f.connect(g); g.connect(master);
+      src.start(t0); src.stop(t0 + o.d + 0.05);
+    }
+
+    return {
+      isOn: function () { return !muted; },
+      toggle: function () {
+        muted = !muted;
+        try { localStorage.setItem("ch_snd", muted ? "0" : "1"); } catch (e) {}
+        if (master) master.gain.value = muted ? 0 : 0.5;
+        return !muted;
+      },
+      /* plank click */
+      tick: function () { tone({ f: 1150, d: 0.05, g: 0.045 }); },
+      /* right answer: three-note glass chime */
+      good: function () {
+        tone({ f: 784, d: 0.9, g: 0.1 });
+        tone({ f: 1046.5, t: 0.07, d: 0.9, g: 0.09 });
+        tone({ f: 1568, t: 0.14, d: 1.05, g: 0.07 });
+        nz({ f: 3200, f2: 5200, d: 0.35, g: 0.015, q: 0.8 });
+      },
+      /* wrong answer: muffled wooden knock */
+      bad: function () {
+        nz({ f: 190, d: 0.2, g: 0.14, q: 1.2, a: 0.004 });
+        tone({ f: 120, f2: 70, d: 0.24, g: 0.1 });
+      },
+      /* camera rises */
+      whoosh: function () { nz({ f: 380, f2: 1500, d: 1.0, g: 0.055, q: 0.7, a: 0.28 }); },
+      /* the light flies up */
+      shimmer: function () {
+        tone({ f: 900, f2: 2100, d: 1.1, g: 0.04, a: 0.18 });
+        nz({ f: 4200, f2: 6200, d: 1.0, g: 0.015, q: 0.6, a: 0.2 });
+      },
+      /* sonic screwdriver buzz */
+      sonic: function () {
+        var c = A(); if (!c) return;
+        var t0 = c.currentTime;
+        var osc = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(250, t0);
+        osc.frequency.linearRampToValueAtTime(520, t0 + 0.35);
+        lfo.frequency.value = 36; lg.gain.value = 55;
+        lfo.connect(lg); lg.connect(osc.frequency);
+        var bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1150; bp.Q.value = 2.4;
+        var g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.05, t0 + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.45);
+        osc.connect(bp); bp.connect(g); g.connect(master);
+        osc.start(t0); osc.stop(t0 + 0.5);
+        lfo.start(t0); lfo.stop(t0 + 0.5);
+      },
+      /* finale chord */
+      finale: function () {
+        [261.63, 329.63, 392.0, 523.25].forEach(function (f, i) {
+          tone({ f: f, t: i * 0.06, d: 3.2, g: 0.065, type: "triangle", a: 0.55 });
+        });
+        tone({ f: 784, t: 0.3, d: 2.6, g: 0.035, a: 0.6 });
+      }
+    };
+  })();
+
+  /* ====================== CONTENT ====================== */
   var WORDS = [
     { a: "The Doctor tries the sonic on the roots. Nothing happens. \u201cIt\u2019s ",
       b: " \u2014 the sonic doesn\u2019t do wood.\u201d",
       opts: ["worth", "worthless", "worthiness"], right: 1,
       word: "worthless",
       rule: "worth + -less = without value. The screwdriver gives us nothing." },
+
     { a: "The King sits still and says nothing. To Lily, his silence is ",
       b: ".",
       opts: ["meaningful", "meaning", "meaningless"], right: 2,
       word: "meaningless",
       rule: "meaning + -less = without meaning. He says nothing, so the silence means nothing." },
+
     { a: "The trees can\u2019t move and can\u2019t call for help. Without people they are ",
       b: ".",
       opts: ["powerless", "powerful", "power"], right: 0,
       word: "powerless",
       rule: "power + -less = without power. \u201cCan\u2019t move, can\u2019t call\u201d \u2192 powerless." },
+
     { a: "The lamp is dark, the fire is low, and the stairs go on and on. The night feels ",
       b: ".",
       opts: ["hopeful", "hoping", "hopeless"], right: 2,
       word: "hopeless",
       rule: "hope + -less = without hope. Dark lamp + low fire \u2192 hopeless." },
+
     { a: "There is no landing in sight. The stairs look ",
       b: ".",
       opts: ["ending", "endless", "end"], right: 1,
       word: "endless",
-      rule: "end + -less = without end. \u201cNo landing in sight\u201d \u2192 endless." }
+      rule: "end + -less = without end. \u201cNo landing in sight\u201d \u2192 endless." },
+
+    /* ---- above the dark landing the meaning turns: now the gap wants -ful / -ness ---- */
+
+    { a: "Lily looks up into the dark. The Doctor\u2019s light is still on, and for the first time tonight she feels ",
+      b: ".",
+      opts: ["hopeful", "hope", "hopeless"], right: 0,
+      word: "hopeful",
+      rule: "hope + -ful = full of hope. The light is still on \u2192 hopeful." },
+
+    { a: "The Wooden King said nothing before. Now he nods, and his silence is ",
+      b: ".",
+      opts: ["meaning", "meaningful", "meaningless"], right: 1,
+      word: "meaningful",
+      rule: "meaning + -ful = full of meaning. He nods \u2192 meaningful." },
+
+    { a: "The Queen speaks softly. \u201cThank you for coming,\u201d she says, and her voice is full of ",
+      b: ".",
+      opts: ["kindness", "kind", "kindly"], right: 0,
+      word: "kindness",
+      rule: "kind + -ness = the quality of being kind. After \u201cfull of\u201d we need a noun \u2192 kindness." },
+
+    { a: "\u201cBe ", b: " with the trees,\u201d the Queen says. \u201cThey are old, and they break easily.\u201d",
+      opts: ["careless", "care", "careful"], right: 2,
+      word: "careful",
+      rule: "care + -ful = full of care. \u201cThey break easily\u201d \u2192 be careful." },
+
+    { a: "\u201cNothing here is worthless,\u201d the Doctor says. \u201cIt\u2019s ",
+      b: " it.\u201d",
+      opts: ["worthy", "worth", "worthless"], right: 1,
+      word: "worth",
+      rule: "No suffix here: worth it. The sentence is positive \u2192 worth." }
   ];
 
   /* tread rects in world pixels (1200x675), measured on the art */
@@ -183,11 +341,16 @@
     { x: 165, y: 478, w: 440, h: 27 },
     { x: 258, y: 418, w: 392, h: 23 },
     { x: 272, y: 362, w: 396, h: 23 },
-    { x: 405, y: 318, w: 280, h: 25 }
+    { x: 405, y: 318, w: 280, h: 25 },
+    { x: 455, y: 290, w: 230, h: 12 },
+    { x: 528, y: 264, w: 175, h: 12 },
+    { x: 548, y: 242, w: 145, h: 12 },
+    { x: 598, y: 222, w: 145, h: 12 },
+    { x: 603, y: 206, w: 137, h: 12 }
   ];
 
-  var Z = 1.3;          /* camera zoom */
-  var FX = 380, FY = 400; /* where the active tread sits on screen */
+  var FX = 380, FY = 400;   /* where the active tread sits on screen */
+  var Z0 = 1.3, DZ = 0.06;  /* camera pushes in a little on every step */
 
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -201,9 +364,10 @@
   var dotsEl   = document.getElementById("dots");
   var finale   = document.getElementById("finale");
   var hintBtn  = document.getElementById("hintBtn");
+  var sndBtn   = document.getElementById("sndBtn");
 
   var idx = 0;
-  var solved = [false, false, false, false, false];
+  var solved = WORDS.map(function () { return false; });
   var wordEls = [];
   var gapEl = null;
   var planks = [];
@@ -212,6 +376,7 @@
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function center(s) { return { x: s.x + s.w / 2, y: s.y + s.h / 2 }; }
+  function zoomAt(i) { return Z0 + DZ * i; }
 
   /* ---------- art fallbacks ---------- */
   function checkArt() {
@@ -231,24 +396,26 @@
       d.className = "word";
       d.style.left = c.x + "px";
       d.style.top = c.y + "px";
+      d.style.fontSize = ((i < 5 ? 38 : 30) / zoomAt(i)).toFixed(1) + "px";
       d.textContent = WORDS[i].word;
       cam.appendChild(d);
       wordEls.push(d);
+
+      var dot = document.createElement("i");
+      dotsEl.appendChild(dot);
     });
   }
 
-  function camTo(i) {
-    var c = center(steps[i]);
-    var X = clamp(c.x * Z - FX, 0, 1200 * Z - 1200);
-    var Y = clamp(c.y * Z - FY, 0, 675 * Z - 675);
-    cam.style.transform = "translate(" + (-X) + "px," + (-Y) + "px) scale(" + Z + ")";
+  function focus(i) {
+    var z = zoomAt(i), c = center(steps[i]);
+    var X = clamp(c.x * z - FX, 0, 1200 * z - 1200);
+    var Y = clamp(c.y * z - FY, 0, 675 * z - 675);
+    cam.style.transform = "translate(" + (-X) + "px," + (-Y) + "px) scale(" + z + ")";
+    orb.style.transform = "translate(" + (c.x - 65) + "px," + (c.y - 65) + "px) scale(" + (1.3 / z) + ")";
   }
   function camTop() {
-    cam.style.transform = "translate(-180px,0px) scale(" + Z + ")";
-  }
-  function orbTo(i) {
-    var c = center(steps[i]);
-    orb.style.transform = "translate(" + (c.x - 65) + "px," + (c.y - 65) + "px)";
+    var z = zoomAt(steps.length - 1);
+    cam.style.transform = "translate(-540px,0px) scale(" + z + ")";
   }
 
   /* ---------- one step ---------- */
@@ -257,7 +424,7 @@
     cap.innerHTML = esc(w.a) + '<span class="gap" id="gap"></span>' + esc(w.b);
     gapEl = document.getElementById("gap");
     buildPlanks();
-    say(reduced ? "Tap the plank that fits the gap." : "The light is on the step. Choose the plank that fits the gap.", true);
+    say("Choose the plank that fits the gap.", true);
     hintBtn.hidden = false;
     paint();
   }
@@ -287,6 +454,7 @@
     if (i === w.right) {
       locked = true;
       solved[idx] = true;
+      SFX.good();
       gapEl.textContent = w.word;
       gapEl.classList.add("is-filled");
       planks.forEach(function (p, j) {
@@ -298,6 +466,7 @@
       say(w.rule, true);
       window.setTimeout(advance, reduced ? 700 : 1600);
     } else {
+      SFX.bad();
       planks[i].classList.add("is-bad");
       window.setTimeout(function () { planks[i].classList.remove("is-bad"); }, 420);
       say("No. " + w.rule, true);
@@ -318,8 +487,8 @@
     idx = n;
     col.classList.add("is-out");
     window.setTimeout(function () {
-      orbTo(idx);
-      camTo(idx);
+      focus(idx);
+      if (!reduced) { SFX.whoosh(); SFX.shimmer(); }
       render();
       col.classList.remove("is-out");
     }, reduced ? 0 : 420);
@@ -330,8 +499,10 @@
     hintBtn.hidden = true;
     col.classList.add("is-out");
     orb.classList.add("is-gone");
-    orb.style.transform = "translate(540px,-140px)";
+    var c = center(steps[steps.length - 1]);
+    orb.style.transform = "translate(" + (c.x - 65) + "px," + (c.y - 230) + "px) scale(" + (1.3 / zoomAt(steps.length - 1)) + ")";
     camTop();
+    SFX.finale();
     window.setTimeout(function () { finale.classList.add("is-on"); }, reduced ? 0 : 900);
   }
   document.getElementById("goBtn").addEventListener("click", function () {
@@ -339,9 +510,17 @@
     window.dispatchEvent(new CustomEvent("quest:complete", { detail: { module: "stairs" } }));
   });
 
-  /* ---------- hint ---------- */
+  /* ---------- hint + sound ---------- */
   hintBtn.addEventListener("click", function () {
-    say("-less = without.  -ful = full of.  -ness = a thing, a state. Ask: does the sentence mean \u201cno\u2026\u201d?", true);
+    SFX.sonic();
+    say("-less = without.  -ful = full of.  -ness = a thing, a state.  And some words take no suffix at all. Ask: does the sentence mean \u201cno\u2026\u201d or \u201cfull of\u2026\u201d?", true);
+  });
+
+  if (!SFX.isOn()) sndBtn.classList.add("is-off");
+  sndBtn.addEventListener("click", function () {
+    var on = SFX.toggle();
+    sndBtn.classList.toggle("is-off", !on);
+    if (on) SFX.tick();
   });
 
   /* ---------- debug grid: stairs.html?grid ---------- */
@@ -372,8 +551,7 @@
   window.addEventListener("resize", fit);
 
   build();
-  orbTo(0);
-  camTo(0);
+  focus(0);
   render();
   checkArt();
   drawGrid();
