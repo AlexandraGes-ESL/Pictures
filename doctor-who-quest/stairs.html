@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
 <style>
-  html,body{height:100%;margin:0;background:#050a10;overflow:hidden}
+  html,body{height:100%;margin:0;background:#04080d;overflow:hidden}
   #fit{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
   #stage{position:relative;width:1200px;height:675px;flex:0 0 auto;overflow:hidden;
     transform-origin:center center;background:#0a1420;
@@ -16,104 +16,97 @@
     user-select:none;-webkit-user-select:none}
   #stage *{box-sizing:border-box}
 
-  /* ---------- bg (art on top, CSS gradient fallback underneath) ---------- */
+  /* ---------- the world: bg + burned-in words + the light ---------- */
   #stage .sky{position:absolute;inset:0;background:
-     radial-gradient(60% 55% at 14% 100%, rgba(232,199,126,.18), rgba(232,199,126,0) 70%),
-     radial-gradient(70% 60% at 82% 0%, rgba(24,48,66,.75), rgba(24,48,66,0) 70%),
+     radial-gradient(60% 55% at 14% 100%, rgba(232,199,126,.16), rgba(232,199,126,0) 70%),
      linear-gradient(180deg,#081019 0%,#0b1824 48%,#060c13 100%)}
-  #stage img.bg{position:absolute;inset:0;width:1200px;height:675px;object-fit:cover;pointer-events:none}
-  #stage .dust{position:absolute;inset:0;pointer-events:none;opacity:.45;
+  #stage #cam{position:absolute;left:0;top:0;width:1200px;height:675px;transform-origin:0 0;
+    transition:transform 1.15s cubic-bezier(.5,.05,.2,1);will-change:transform}
+  #stage #cam img.bg{position:absolute;left:0;top:0;width:1200px;height:675px;object-fit:cover}
+  #stage .word{position:absolute;transform:translate(-50%,-50%);
+    font-family:"Caveat",cursive;font-size:34px;letter-spacing:.02em;white-space:nowrap;
+    color:#1a1108;opacity:0;pointer-events:none;
+    text-shadow:0 0 16px rgba(255,216,146,.95), 0 0 34px rgba(255,200,120,.5);
+    transition:opacity .55s ease}
+  #stage .word.on{opacity:1}
+  #stage .orb{position:absolute;left:0;top:0;width:130px;height:130px;pointer-events:none;
+    display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle, rgba(255,240,205,.5) 0%, rgba(232,199,126,.2) 42%, rgba(232,199,126,0) 68%);
+    transition:transform 1.2s cubic-bezier(.5,.05,.2,1), opacity .6s ease}
+  #stage .orb img{width:66px;height:66px;object-fit:contain}
+  #stage .orb.is-gone{opacity:0}
+
+  /* ---------- light scrims instead of boxes ---------- */
+  #stage .scrim{position:absolute;inset:0;pointer-events:none;background:
+     linear-gradient(to left, rgba(3,8,13,.9) 0%, rgba(3,8,13,.78) 22%, rgba(3,8,13,0) 48%),
+     linear-gradient(to top, rgba(3,8,13,.72) 0%, rgba(3,8,13,0) 18%)}
+  #stage .vig{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(120% 95% at 46% 46%, rgba(0,0,0,0) 44%, rgba(2,8,14,.5) 100%)}
+  #stage .dust{position:absolute;inset:0;pointer-events:none;opacity:.4;
      background-image:radial-gradient(rgba(255,240,210,.55) 0.6px, rgba(255,240,210,0) 1.2px),
                       radial-gradient(rgba(255,240,210,.35) 0.5px, rgba(255,240,210,0) 1.1px);
      background-size:118px 98px, 173px 151px;animation:dust 26s linear infinite}
   @keyframes dust{to{background-position:118px 98px, -173px 151px}}
-  #stage .vig{position:absolute;inset:0;pointer-events:none;
-    background:radial-gradient(120% 95% at 46% 46%, rgba(0,0,0,0) 42%, rgba(2,8,14,.58) 100%)}
 
-  /* ---------- hotspots laid over the painted stairs ---------- */
-  #stage .stair{position:absolute;border:1px solid rgba(232,199,126,.5);border-radius:8px;
-    background:rgba(232,199,126,.07);
-    box-shadow:inset 0 0 22px rgba(0,0,0,.28);
-    opacity:.8;
-    transition:opacity .35s ease, background .35s ease, border-color .35s ease, box-shadow .35s ease}
-  #stage .stair .sign{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  /* ---------- right column: the sentence + the planks ---------- */
+  #stage .col{position:absolute;right:44px;top:54px;width:460px;
+    transition:opacity .35s ease}
+  #stage .col.is-out{opacity:0}
+  #stage .cap{margin:0;font-size:25px;font-style:italic;line-height:1.34;color:#f4ead7;
+    text-shadow:0 2px 16px rgba(0,0,0,.95), 0 0 34px rgba(0,0,0,.7)}
+  #stage .gap{display:inline-block;min-width:112px;padding:0 6px;margin:0 3px;
+    border-bottom:2px dashed rgba(232,199,126,.8);text-align:center;font-style:normal;color:#ffe2a4;
+    transition:border-color .3s ease,color .3s ease}
+  #stage .gap.is-filled{border-bottom-color:rgba(159,225,168,.7);color:#ffe9c0;
+    text-shadow:0 0 18px rgba(255,216,146,.85)}
+  #stage .planks{display:flex;flex-direction:column;gap:12px;margin-top:24px}
+  #stage .plank{width:382px;height:48px;border:0;padding:0 16px;cursor:pointer;
+    background:url("wood-plank.png") center/100% 100% no-repeat;
+    font-family:"Caveat",cursive;font-size:31px;line-height:1;color:#221809;
     display:flex;align-items:center;justify-content:center;
-    width:auto;padding:0 10px;border-radius:4px;
-    background-image:url("wood-plank.png");background-size:100% 100%;background-repeat:no-repeat;
-    font-family:"Caveat",cursive;font-size:26px;letter-spacing:.02em;color:#241a10;white-space:nowrap;
-    transition:color .35s ease, text-shadow .35s ease}
-  #stage .stair.is-active{border-color:#ffe2a4;background:rgba(232,199,126,.15);opacity:1;
-    box-shadow:0 0 26px rgba(232,199,126,.32), inset 0 0 22px rgba(232,199,126,.12)}
-  #stage .stair.is-active .sign{text-shadow:0 0 14px rgba(255,226,164,.95)}
-  #stage .stair.is-done{opacity:.72;border-color:rgba(159,225,168,.55);background:rgba(120,220,140,.06)}
-  #stage .grid{position:absolute;inset:0;pointer-events:none;z-index:60}
-
-  /* ---------- HUD ---------- */
-  #stage .hud{position:absolute;left:34px;top:26px}
-  #stage .hud-title{margin:0;font-family:"Caveat",cursive;font-size:33px;line-height:1;color:#e8c77e;text-shadow:0 2px 14px rgba(0,0,0,.9)}
-  #stage .hud-sub{margin:4px 0 0;font-style:italic;font-size:19px;color:#c8d4d8;letter-spacing:.01em;text-shadow:0 2px 12px rgba(0,0,0,.9)}
-  #stage .lamps{position:absolute;left:30px;top:92px;display:flex;gap:5px;align-items:flex-end}
-  #stage .lamps i{width:22px;height:28px;background:url("lantern.png") center/contain no-repeat;
-    filter:grayscale(1) brightness(.45);opacity:.5;transition:filter .4s ease, opacity .4s ease}
-  #stage .lamps i.on{filter:drop-shadow(0 0 6px rgba(232,199,126,.9));opacity:1}
-
-  /* ---------- panel ---------- */
-  #stage .panel{position:absolute;left:700px;top:112px;width:448px;padding:24px 24px 20px;
-    border-radius:20px;border:1px solid rgba(232,199,126,.55);
-    background:linear-gradient(180deg, rgba(30,26,20,.88), rgba(10,18,26,.9));
-    box-shadow:0 18px 40px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,225,170,.18);
-    backdrop-filter:blur(3px)}
-  #stage .p-step{margin:0 0 8px;font:700 10px/1.2 Arial,Helvetica,sans-serif;letter-spacing:.2em;
-    text-transform:uppercase;color:#e8c77e}
-  #stage .p-line{margin:0 0 14px;font-size:24px;font-style:italic;line-height:1.32;color:#f3e7cf}
-  #stage .gap{display:inline-block;min-width:130px;padding:0 8px;margin:0 3px;
-    border-bottom:2px dashed rgba(232,199,126,.75);font-style:normal;
-    text-align:center;color:#ffe2a4;
-    transition:color .3s ease,border-color .3s ease,background .3s ease}
-  #stage .gap.is-filled{border-bottom-color:#9fe1a8;color:#c9ffcf;background:rgba(120,220,140,.12);border-radius:4px 4px 0 0}
-  #stage .chips{position:relative;display:flex;gap:9px;padding:24px 0 20px}
-  #stage .chip{position:relative;z-index:2;flex:1;height:60px;border-radius:12px;cursor:pointer;
-    border:1px solid #5c6d76;background:linear-gradient(180deg,#1b2b36,#0e1a22);color:#dfe9ec;
-    font:600 22px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:.01em;
-    transition:transform .16s ease, border-color .2s ease, background .2s ease, color .2s ease, box-shadow .2s ease}
-  #stage .chip:hover{border-color:#8fb7c4}
-  #stage .chip.is-lit{border-color:#ffe2a4;color:#fff3d8;background:linear-gradient(180deg,#3a2f19,#1d1509);
-    box-shadow:0 0 24px rgba(232,199,126,.38)}
-  #stage .chip.is-ok{border-color:#9fe1a8;background:linear-gradient(180deg,#1e3a26,#0e1f14);color:#ddffdf;box-shadow:0 0 22px rgba(140,230,160,.35)}
-  #stage .chip.is-bad{animation:shake .42s ease}
-  #stage .chip.is-wob{animation:shake .3s ease}
+    filter:drop-shadow(0 8px 14px rgba(0,0,0,.55));
+    transition:transform .18s ease, filter .25s ease, opacity .25s ease}
+  #stage .plank:hover{transform:translateX(-6px);filter:drop-shadow(0 8px 18px rgba(0,0,0,.6)) brightness(1.05)}
+  #stage .plank.is-ok{filter:drop-shadow(0 0 20px rgba(255,216,146,.95))}
+  #stage.no-plank .plank{background:linear-gradient(180deg,#c9bda3,#a89a7d);border-radius:6px;color:#221809}
+  #stage .plank.is-dim{opacity:.3;pointer-events:none}
+  #stage .plank.is-bad{animation:shake .4s ease}
   @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
-  #stage .lantern{position:absolute;z-index:1;left:0;top:0;width:72px;height:72px;pointer-events:none;
-    border-radius:50%;
-    background:radial-gradient(circle, rgba(255,238,196,.55) 0%, rgba(232,199,126,.23) 40%, rgba(232,199,126,0) 68%);
-    will-change:transform;display:flex;align-items:center;justify-content:center}
-  #stage .lantern img{width:40px;height:40px;object-fit:contain;pointer-events:none}
-  #stage .p-fb{margin:0;min-height:52px;font-size:20px;line-height:1.36;color:#ffe9c0}
-  #stage .p-fb.is-quiet{color:#9bb0b8;font-style:italic}
-  #stage .row{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
-  #stage .hint-btn{border:1px solid rgba(232,199,126,.5);background:transparent;color:#e8c77e;
-    font:600 11px/1 Arial,Helvetica,sans-serif;letter-spacing:.16em;text-transform:uppercase;
-    padding:10px 13px;border-radius:9px;cursor:pointer}
-  #stage .hint-btn:hover{background:rgba(232,199,126,.1)}
-  #stage .hint-btn[hidden]{display:none}
+  #stage .fb{margin:16px 0 0;min-height:46px;font-size:19px;line-height:1.34;color:#e8c77e}
+  #stage .fb.is-quiet{color:#a9bcc4;font-style:italic}
+
+  /* ---------- foot: scene label + 5 marks ---------- */
+  #stage .foot{position:absolute;left:44px;bottom:32px}
+  #stage .foot-title{margin:0;font-family:"Caveat",cursive;font-size:26px;line-height:1;color:#e8c77e;
+    text-shadow:0 2px 14px rgba(0,0,0,.95)}
+  #stage .dots{display:flex;gap:7px;margin-top:9px}
+  #stage .dots i{width:22px;height:3px;border-radius:2px;background:rgba(232,199,126,.22);
+    transition:background .4s ease, box-shadow .4s ease}
+  #stage .dots i.on{background:#ffe2a4;box-shadow:0 0 10px rgba(232,199,126,.9)}
+
+  /* ---------- hint ---------- */
+  #stage .hint{position:absolute;right:44px;bottom:34px;border:0;background:none;padding:0;cursor:pointer;
+    font:600 11px/1 Arial,Helvetica,sans-serif;letter-spacing:.18em;text-transform:uppercase;
+    color:#e8c77e;opacity:.62;text-shadow:0 2px 10px rgba(0,0,0,.95);transition:opacity .2s ease}
+  #stage .hint:hover{opacity:1}
+  #stage .hint[hidden]{display:none}
 
   /* ---------- finale ---------- */
   #stage .finale{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    gap:14px;background:radial-gradient(70% 60% at 50% 50%, rgba(8,14,20,.82), rgba(4,8,12,.96));
-    opacity:0;pointer-events:none;transition:opacity .6s ease;text-align:center;padding:0 90px}
+    gap:12px;background:radial-gradient(70% 60% at 50% 46%, rgba(8,14,20,.72), rgba(3,7,11,.95));
+    opacity:0;pointer-events:none;transition:opacity .8s ease;text-align:center;padding:0 90px}
   #stage .finale.is-on{opacity:1;pointer-events:auto}
-  #stage .finale h2{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-size:58px;line-height:1.05;color:#ffe2a4;
-    text-shadow:0 0 40px rgba(232,199,126,.45);animation:rise .8s ease both}
-  #stage .finale p{margin:0;font-size:24px;font-style:italic;color:#dfe9ec;animation:rise .8s .15s ease both}
-  #stage .finale button{margin-top:10px;border:1px solid #e8c77e;background:linear-gradient(180deg,#3a2f19,#1d1509);
+  #stage .finale h2{margin:0;font-weight:600;font-size:60px;line-height:1.04;color:#ffe2a4;
+    text-shadow:0 0 44px rgba(232,199,126,.45)}
+  #stage .finale p{margin:0;font-size:24px;font-style:italic;color:#dfe9ec}
+  #stage .finale button{margin-top:14px;border:1px solid #e8c77e;background:linear-gradient(180deg,#3a2f19,#1d1509);
     color:#ffe9c0;font:600 15px/1 Arial,Helvetica,sans-serif;letter-spacing:.16em;text-transform:uppercase;
-    padding:16px 26px;border-radius:12px;cursor:pointer;animation:rise .8s .3s ease both}
-  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+    padding:16px 26px;border-radius:12px;cursor:pointer}
 
   @media (prefers-reduced-motion: reduce){
     #stage .dust{display:none}
-    #stage .chip.is-bad,#stage .chip.is-wob{animation:none}
-    #stage .finale h2,#stage .finale p,#stage .finale button{animation:none}
+    #stage #cam,#stage .orb{transition:none}
+    #stage .plank.is-bad{animation:none}
   }
 </style>
 </head>
@@ -121,29 +114,28 @@
 <div id="fit">
   <div id="stage">
     <div class="sky"></div>
-    <img class="bg" src="pillar-bg.jpg" alt="" onerror="this.style.display='none'">
-    <div class="vig"></div>
-    <div class="dust"></div>
 
-    <div id="stairs" aria-hidden="true"></div>
-
-    <div class="hud">
-      <p class="hud-title">The pillar of roots</p>
-      <p class="hud-sub">climb the words</p>
+    <div id="cam">
+      <img class="bg" src="pillar-bg.jpg" alt="" onerror="this.style.display='none'">
+      <div class="orb" id="orb" aria-hidden="true"><img src="light-orb.png" alt="" onerror="this.remove()"></div>
     </div>
-    <div class="lamps" id="lamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
 
-    <section class="panel" id="panel" aria-live="polite">
-      <p class="p-step" id="pStep">Step 1 of 5</p>
-      <p class="p-line" id="pLine"></p>
-      <div class="chips" id="chips">
-        <div class="lantern" id="lantern" aria-hidden="true"><img src="light-orb.png" alt="" onerror="this.remove()"></div>
-      </div>
-      <p class="p-fb is-quiet" id="pFb">Wait for the light, then click the word that fits.</p>
-      <div class="row">
-        <button class="hint-btn" id="hintBtn" type="button">Sonic screwdriver</button>
-      </div>
-    </section>
+    <div class="scrim"></div>
+    <div class="dust"></div>
+    <div class="vig"></div>
+
+    <div class="col" id="col">
+      <p class="cap" id="cap"></p>
+      <div class="planks" id="planks"></div>
+      <p class="fb is-quiet" id="fb"></p>
+    </div>
+
+    <div class="foot">
+      <p class="foot-title">The pillar of roots</p>
+      <div class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+
+    <button class="hint" id="hintBtn" type="button">Sonic screwdriver</button>
 
     <div class="finale" id="finale">
       <h2>It&rsquo;s worth it.</h2>
@@ -161,31 +153,31 @@
     { a: "The Doctor tries the sonic on the roots. Nothing happens. \u201cIt\u2019s ",
       b: " \u2014 the sonic doesn\u2019t do wood.\u201d",
       opts: ["worth", "worthless", "worthiness"], right: 1,
-      word: "worthless", def: "having no value",
-      rule: "worth + -less = without value. \u201cThe screwdriver gives us nothing\u201d \u2192 worthless." },
+      word: "worthless",
+      rule: "worth + -less = without value. The screwdriver gives us nothing." },
     { a: "The King sits still and says nothing. To Lily, his silence is ",
       b: ".",
       opts: ["meaningful", "meaning", "meaningless"], right: 2,
-      word: "meaningless", def: "having no meaning",
+      word: "meaningless",
       rule: "meaning + -less = without meaning. He says nothing, so the silence means nothing." },
     { a: "The trees can\u2019t move and can\u2019t call for help. Without people they are ",
       b: ".",
       opts: ["powerless", "powerful", "power"], right: 0,
-      word: "powerless", def: "having no power",
+      word: "powerless",
       rule: "power + -less = without power. \u201cCan\u2019t move, can\u2019t call\u201d \u2192 powerless." },
     { a: "The lamp is dark, the fire is low, and the stairs go on and on. The night feels ",
       b: ".",
       opts: ["hopeful", "hoping", "hopeless"], right: 2,
-      word: "hopeless", def: "feeling no hope",
+      word: "hopeless",
       rule: "hope + -less = without hope. Dark lamp + low fire \u2192 hopeless." },
     { a: "There is no landing in sight. The stairs look ",
       b: ".",
       opts: ["ending", "endless", "end"], right: 1,
-      word: "endless", def: "having no end",
+      word: "endless",
       rule: "end + -less = without end. \u201cNo landing in sight\u201d \u2192 endless." }
   ];
 
-  /* hotspot rects in stage pixels (1200x675) — measured on the painted treads */
+  /* tread rects in world pixels (1200x675), measured on the art */
   var steps = [
     { x: 30,  y: 558, w: 505, h: 60 },
     { x: 165, y: 478, w: 440, h: 27 },
@@ -194,203 +186,170 @@
     { x: 405, y: 318, w: 280, h: 25 }
   ];
 
+  var Z = 1.3;          /* camera zoom */
+  var FX = 380, FY = 400; /* where the active tread sits on screen */
+
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   var stage    = document.getElementById("stage");
-  var stairsEl = document.getElementById("stairs");
-  var lampsEl  = document.getElementById("lamps");
-  var panel    = document.getElementById("panel");
-  var chipsEl  = document.getElementById("chips");
-  var lantern  = document.getElementById("lantern");
-  var pStep    = document.getElementById("pStep");
-  var pLine    = document.getElementById("pLine");
-  var pFb      = document.getElementById("pFb");
-  var hintBtn  = document.getElementById("hintBtn");
+  var cam      = document.getElementById("cam");
+  var orb      = document.getElementById("orb");
+  var col      = document.getElementById("col");
+  var cap      = document.getElementById("cap");
+  var planksEl = document.getElementById("planks");
+  var fb       = document.getElementById("fb");
+  var dotsEl   = document.getElementById("dots");
   var finale   = document.getElementById("finale");
+  var hintBtn  = document.getElementById("hintBtn");
 
   var idx = 0;
   var solved = [false, false, false, false, false];
-  var chips = [];
+  var wordEls = [];
   var gapEl = null;
-  var centers = [];
-  var litIdx = -1;
-  var raf = null;
-  var t0 = 0;
+  var planks = [];
   var locked = false;
 
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function center(s) { return { x: s.x + s.w / 2, y: s.y + s.h / 2 }; }
 
-  /* ---------- steps ---------- */
-  function buildStairs() {
+  /* ---------- art fallbacks ---------- */
+  function checkArt() {
+    var im = new Image();
+    im.onerror = function () { stage.classList.add("no-plank"); };
+    im.src = "wood-plank.png";
+    var o = new Image();
+    o.onerror = function () { orb.style.background = "radial-gradient(circle, rgba(255,240,205,.85) 0%, rgba(232,199,126,.3) 40%, rgba(232,199,126,0) 68%)"; };
+    o.src = "light-orb.png";
+  }
+
+  /* ---------- build the world ---------- */
+  function build() {
     steps.forEach(function (s, i) {
       var d = document.createElement("div");
-      d.className = "stair";
-      d.style.left = s.x + "px";
-      d.style.top = s.y + "px";
-      d.style.width = s.w + "px";
-      d.style.height = s.h + "px";
-      if (s.rot) d.style.transform = "rotate(" + s.rot + "deg)";
-      d.innerHTML = '<span class="sign">?</span>';
-      var sg = d.querySelector(".sign");
-      var sh = Math.round(Math.min(30, Math.max(24, s.h * 0.72)));
-      var sw = Math.min(Math.round(s.w * 0.7), sh * 8);
-      sg.style.width = sw + "px";
-      sg.style.height = sh + "px";
-      sg.style.fontSize = Math.round(sh * 0.92) + "px";
-      stairsEl.appendChild(d);
+      var c = center(s);
+      d.className = "word";
+      d.style.left = c.x + "px";
+      d.style.top = c.y + "px";
+      d.textContent = WORDS[i].word;
+      cam.appendChild(d);
+      wordEls.push(d);
     });
   }
 
-  function paintStairs() {
-    stairsEl.querySelectorAll(".stair").forEach(function (n, i) {
-      n.classList.toggle("is-done", solved[i]);
-      n.classList.toggle("is-active", i === idx && !solved[i]);
-      n.querySelector(".sign").textContent = solved[i] ? WORDS[i].word : "?";
-    });
-    lampsEl.querySelectorAll("i").forEach(function (l, i) {
-      l.classList.toggle("on", solved[i]);
-    });
+  function camTo(i) {
+    var c = center(steps[i]);
+    var X = clamp(c.x * Z - FX, 0, 1200 * Z - 1200);
+    var Y = clamp(c.y * Z - FY, 0, 675 * Z - 675);
+    cam.style.transform = "translate(" + (-X) + "px," + (-Y) + "px) scale(" + Z + ")";
+  }
+  function camTop() {
+    cam.style.transform = "translate(-180px,0px) scale(" + Z + ")";
+  }
+  function orbTo(i) {
+    var c = center(steps[i]);
+    orb.style.transform = "translate(" + (c.x - 65) + "px," + (c.y - 65) + "px)";
   }
 
-  /* ---------- sentence + chips ---------- */
-  function buildStep() {
+  /* ---------- one step ---------- */
+  function render() {
     var w = WORDS[idx];
-    pStep.textContent = "Step " + (idx + 1) + " of 5";
-    pLine.innerHTML = esc(w.a) + '<span class="gap" id="gap">?</span>' + esc(w.b);
+    cap.innerHTML = esc(w.a) + '<span class="gap" id="gap"></span>' + esc(w.b);
     gapEl = document.getElementById("gap");
-    buildChips();
-    say(reduced ? "Click the word that fits the sentence." : "Wait for the light, then click the word that fits.", true);
+    buildPlanks();
+    say(reduced ? "Tap the plank that fits the gap." : "The light is on the step. Choose the plank that fits the gap.", true);
     hintBtn.hidden = false;
-    paintStairs();
-    startLight();
+    paint();
   }
 
-  function buildChips() {
-    chipsEl.querySelectorAll(".chip").forEach(function (c) { c.remove(); });
-    chips = [];
-    centers = [];
-    litIdx = -1;
+  function buildPlanks() {
+    planksEl.innerHTML = "";
+    planks = [];
     WORDS[idx].opts.forEach(function (opt, i) {
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "chip";
+      b.className = "plank";
       b.textContent = opt;
       b.addEventListener("click", function () { pick(i); });
-      chipsEl.appendChild(b);
-      chips.push(b);
+      planksEl.appendChild(b);
+      planks.push(b);
     });
-    requestAnimationFrame(function () {
-      centers = chips.map(function (c) { return c.offsetLeft + c.offsetWidth / 2; });
-    });
+  }
+
+  function paint() {
+    wordEls.forEach(function (el, i) { el.classList.toggle("on", solved[i]); });
+    dotsEl.querySelectorAll("i").forEach(function (d, i) { d.classList.toggle("on", solved[i]); });
   }
 
   function pick(i) {
     if (locked) return;
     var w = WORDS[idx];
-    if (!reduced && i !== litIdx) {
-      wob(i);
-      say("The light hasn\u2019t reached it yet.", true);
-      return;
-    }
     if (i === w.right) {
-      solved[idx] = true;
       locked = true;
-      stopLight();
-      chips.forEach(function (c, j) { c.disabled = true; c.classList.toggle("is-ok", j === i); c.classList.remove("is-lit"); });
-      panel.classList.add("is-solved");
-      if (gapEl) { gapEl.textContent = w.word; gapEl.classList.add("is-filled"); }
-      say("Correct. " + w.word + " = " + w.def + ". " + w.rule, false);
-      paintStairs();
-      window.setTimeout(next, reduced ? 500 : 1400);
+      solved[idx] = true;
+      gapEl.textContent = w.word;
+      gapEl.classList.add("is-filled");
+      planks.forEach(function (p, j) {
+        p.disabled = true;
+        if (j === i) p.classList.add("is-ok"); else p.classList.add("is-dim");
+      });
+      wordEls[idx].classList.add("on");
+      dotsEl.querySelectorAll("i")[idx].classList.add("on");
+      say(w.rule, true);
+      window.setTimeout(advance, reduced ? 700 : 1600);
     } else {
-      wob(i);
+      planks[i].classList.add("is-bad");
+      window.setTimeout(function () { planks[i].classList.remove("is-bad"); }, 420);
       say("No. " + w.rule, true);
-      chips[i].classList.add("is-bad");
-      window.setTimeout(function () { chips[i].classList.remove("is-bad"); }, 460);
     }
-  }
-
-  function wob(i) {
-    chips[i].classList.add("is-wob");
-    window.setTimeout(function () { chips[i].classList.remove("is-wob"); }, 320);
   }
 
   function say(text, quiet) {
-    pFb.textContent = text;
-    pFb.classList.toggle("is-quiet", !!quiet);
+    fb.textContent = text;
+    fb.classList.toggle("is-quiet", !!quiet);
   }
 
-  function next() {
+  function advance() {
     locked = false;
-    panel.classList.remove("is-solved");
     var n = -1;
     for (var k = 0; k < solved.length; k++) if (!solved[k]) { n = k; break; }
     if (n === -1) { finish(); return; }
+
     idx = n;
-    buildStep();
+    col.classList.add("is-out");
+    window.setTimeout(function () {
+      orbTo(idx);
+      camTo(idx);
+      render();
+      col.classList.remove("is-out");
+    }, reduced ? 0 : 420);
   }
 
-  /* ---------- moving light ---------- */
-  function startLight() {
-    stopLight();
-    if (reduced || !chips.length) return;
-    t0 = performance.now();
-    raf = requestAnimationFrame(tick);
+  /* ---------- finale ---------- */
+  function finish() {
+    hintBtn.hidden = true;
+    col.classList.add("is-out");
+    orb.classList.add("is-gone");
+    orb.style.transform = "translate(540px,-140px)";
+    camTop();
+    window.setTimeout(function () { finale.classList.add("is-on"); }, reduced ? 0 : 900);
   }
-  function stopLight() {
-    if (raf) cancelAnimationFrame(raf);
-    raf = null;
-    litIdx = -1;
-    if (chips.length) chips.forEach(function (c) { c.classList.remove("is-lit"); });
-  }
-
-  function tick(now) {
-    if (!chips.length || !centers.length) { raf = requestAnimationFrame(tick); return; }
-    var period = 2.4;
-    var t = ((now - t0) / 1000) / period;
-    var tri = t % 2;
-    var k = tri < 1 ? tri : 2 - tri;
-    var x = centers[0] + k * (centers[centers.length - 1] - centers[0]);
-    lantern.style.transform = "translate(" + (x - 36) + "px," + (chips[0].offsetTop - 8) + "px)";
-
-    var near = -1;
-    for (var i = 0; i < centers.length; i++) {
-      if (Math.abs(x - centers[i]) <= 46) { near = i; break; }
-    }
-    if (near !== litIdx) {
-      litIdx = near;
-      chips.forEach(function (c, j) { c.classList.toggle("is-lit", j === litIdx && !c.disabled); });
-    }
-    raf = requestAnimationFrame(tick);
-  }
+  document.getElementById("goBtn").addEventListener("click", function () {
+    finale.classList.remove("is-on");
+    window.dispatchEvent(new CustomEvent("quest:complete", { detail: { module: "stairs" } }));
+  });
 
   /* ---------- hint ---------- */
   hintBtn.addEventListener("click", function () {
     say("-less = without.  -ful = full of.  -ness = a thing, a state. Ask: does the sentence mean \u201cno\u2026\u201d?", true);
   });
 
-  /* ---------- finale ---------- */
-  function finish() {
-    stopLight();
-    hintBtn.hidden = true;
-    pStep.textContent = "The top of the pillar";
-    pLine.innerHTML = '<span class="gap is-filled">worth</span>';
-    say("5 of 5 words. The last word is not \u201cless\u201d: it is worth it.", false);
-    chips.forEach(function (c) { c.disabled = true; c.classList.remove("is-lit"); });
-    paintStairs();
-    finale.classList.add("is-on");
-  }
-  document.getElementById("goBtn").addEventListener("click", function () {
-    finale.classList.remove("is-on");
-    if (gapEl) gapEl.textContent = "?";
-    window.dispatchEvent(new CustomEvent("quest:complete", { detail: { module: "stairs" } }));
-  });
-
-  /* ---------- debug grid: add ?grid to the URL ---------- */
+  /* ---------- debug grid: stairs.html?grid ---------- */
   function drawGrid() {
     if (!/[?&]grid/.test(location.search)) return;
     var c = document.createElement("canvas");
-    c.className = "grid"; c.width = 1200; c.height = 675;
+    c.width = 1200; c.height = 675;
+    c.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;z-index:60";
     var g = c.getContext("2d");
     g.strokeStyle = "rgba(255,255,255,.28)"; g.fillStyle = "rgba(255,255,255,.85)";
     g.font = "11px Arial"; g.lineWidth = 1;
@@ -402,7 +361,7 @@
       g.beginPath(); g.moveTo(0, y + .5); g.lineTo(1200, y + .5); g.stroke();
       if (y % 100 === 0) g.fillText(y, 3, y - 3);
     }
-    stage.appendChild(c);
+    cam.appendChild(c);
   }
 
   /* ---------- fit ---------- */
@@ -412,15 +371,13 @@
   }
   window.addEventListener("resize", fit);
 
-  buildStairs();
-  buildStep();
+  build();
+  orbTo(0);
+  camTo(0);
+  render();
+  checkArt();
   drawGrid();
   fit();
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(function () {
-      if (chips.length) centers = chips.map(function (c) { return c.offsetLeft + c.offsetWidth / 2; });
-    });
-  }
 })();
 </script>
 </body>
